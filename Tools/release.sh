@@ -3,9 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."; V="$1"; R="$PWD/Releases/$V"; N="DeadSeason-Unreal-$V-$2"; T="$R/stage/$N"
 [ ! -e "$T" ] || { echo "$T already exists"; exit 1; }
-mkdir -p "$T"; [ "$2" = linux ] && P=Linux || P=Windows
-# leave out the test program, debug files and build lists
-tar -cf - -C "Packaged/$P" --exclude='./DeadSeason/Binaries/Linux/DeadSeason' --exclude='./DeadSeason/Binaries/Win64/DeadSeason.exe' --exclude='./DeadSeason.sh' --exclude='./DeadSeason.exe' --exclude='./Manifest_*' --exclude='*.pdb' --exclude='*.sym' --exclude='*.debug' . | tar -xf - -C "$T"
+[ "$2" = linux ] && P=Linux || P=Windows
+python3 -I Tools/check_plugins.py Packaged/$P/Manifest_UFSFiles_*.txt
+mkdir -p "$T"
+# take only what this build lists, plus the game's data; leave out the test program, debug files and leftovers of older builds
+( cd "Packaged/$P"; { cut -f1 Manifest_NonUFSFiles_*.txt | tr -d '\r'; find DeadSeason/Content/Paks -type f; find . -maxdepth 1 -type f ! -name 'Manifest_*' -printf '%P\n'; } | sort -u \
+  | grep -vE '^(DeadSeason/Binaries/Linux/DeadSeason|DeadSeason/Binaries/Win64/DeadSeason\.exe|DeadSeason\.sh|DeadSeason\.exe)$|\.(pdb|sym|debug)$|^$' ) > "$R/files-$2.txt"
+( cd "Packaged/$P"; find . -type f -printf '%P\n' | sort | comm -13 "$R/files-$2.txt" - | sed 's/^/not included: /' )
+tar -cf - -C "Packaged/$P" -T "$R/files-$2.txt" | tar -xf - -C "$T"
 cp CREDITS.md "$T/CREDITS.txt"
 if [ "$2" = linux ]; then
   mv "$T/DeadSeason-Linux-Shipping.sh" "$T/DeadSeason.sh"; START="./DeadSeason.sh"

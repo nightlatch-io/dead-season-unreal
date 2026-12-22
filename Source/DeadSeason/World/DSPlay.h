@@ -9,7 +9,7 @@ public:
 	static TSharedPtr<FDSPlay> Make();                    // null unless started with -DSPlay=<file>
 	void Tick(ADSWorld& W, float Dt);
 private:
-	TArray<FString> Lines; int32 At = 0; double Left = 0; TSet<int32> Keys; FVector2D Move = FVector2D::ZeroVector, Aim = FVector2D::ZeroVector; FString Out; bool bMash = false, bFight = false; int32 Bad = 0; FRandomStream R{ 7 };
+	TArray<FString> Lines; int32 At = 0; double Left = 0; TSet<int32> Keys; FVector2D Move = FVector2D::ZeroVector, Aim = FVector2D::ZeroVector; FString Out; bool bUnplug = false, bMash = false, bFight = false; int32 Bad = 0; FRandomStream R{ 7 };
 	double Frames = 0, Time = 0, Worst = 0;
 	void Next(ADSWorld& W); void Say(const FString& T); void Check(ADSWorld& W);
 };

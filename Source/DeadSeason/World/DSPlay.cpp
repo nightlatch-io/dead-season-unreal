@@ -48,6 +48,7 @@ void FDSPlay::Next(ADSWorld& W)
 	else if (C == TEXT("level")) { FDSBuilding& B = S.Buildings.FindOrAdd(A[1]); B.Level = B.Target = int32(N(2)); S.RestoreWall(); W.LoadArea(TEXT("homestead")); } else if (C == TEXT("raid")) { W.bRaid = false; S.bRaidFought = false; W.StartRaid(); } else if (C == TEXT("god")) W.bGod = true; else if (C == TEXT("hurt")) W.HurtPerson(W.Player, N(1), W.Player->GetActorLocation() + FVector(100, 0, 0));
 	else if (C == TEXT("shot")) { FScreenshotRequest::RequestScreenshot(Out / A[1] + TEXT(".png"), true, false); Left = 0.25; } else if (C == TEXT("perf0")) { Frames = Time = Worst = 0; }
 	else if (C == TEXT("perf")) Say(FString::Printf(TEXT("PERF %s %.1f fps avg, worst frame %.0f ms"), *Rest, Frames / FMath::Max(0.001, Time), Worst * 1000));
+	else if (C == TEXT("unplug")) bUnplug = true;
 	else if (C == TEXT("say"))
 	{
 		const FDSMenu* M = W.Menus.Top(); const FDSSurvivor* P = S.Roster.Find(S.Player); const FVector2D L = W.Player ? DSData::ToData(W.Player->GetActorLocation()) : FVector2D::ZeroVector;
@@ -70,7 +71,7 @@ void FDSPlay::Tick(ADSWorld& W, float Dt)
 		Keys.Empty(); const EDS All[] = { EDS::Accept, EDS::Accept, EDS::Back, EDS::Up, EDS::Down, EDS::Down, EDS::Left, EDS::Right, EDS::TabNext, EDS::TabPrev, EDS::Alt, EDS::Pause, EDS::Pack, EDS::Journal, EDS::Interact }; const EDS K = All[R.RandHelper(UE_ARRAY_COUNT(All))]; const FDSMenu* M = W.Menus.Top();
 		if (!(M && K == EDS::Accept && M->Rows.IsValidIndex(M->Index) && M->Rows[M->Index].Text == TEXT("Quit"))) Keys.Add(int32(K)); if (K == EDS::Accept) Move = FVector2D::ZeroVector; else Move = { R.FRandRange(-1, 1), R.FRandRange(-1, 1) };
 	}
-	W.In.Begin(); for (int32 K : Keys) W.In.Press(EDS(K)); W.In.Move = Move; W.In.Aim = Aim;
+	W.In.Begin(); for (int32 K : Keys) W.In.Press(EDS(K)); W.In.Move = Move; W.In.Aim = Aim; W.In.bPadLost = bUnplug; bUnplug = false;
 	if (bFight && W.Player && !W.Player->bGone && !W.Menus.Any())      // aim at the nearest one and swing
 	{
 		ADSPerson* B = nullptr; double Bd = 1e9; for (auto& Z : W.People) if (Z->Kind == EDSKind::Dead && !Z->bGone) if (const double D = FVector::Dist2D(Z->GetActorLocation(), W.Player->GetActorLocation()); D < Bd) { Bd = D; B = Z; }

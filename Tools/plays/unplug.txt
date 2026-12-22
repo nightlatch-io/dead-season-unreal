@@ -1,0 +1,17 @@
+# the controller is unplugged mid-game: it must pause, and stay usable
+wait 0.5
+new sam
+wait 0.5
+expect menu none
+unplug
+wait 0.3
+expect menu pause
+expect row Resume
+press accept
+wait 0.2
+expect menu none
+hour 21
+tp 7 13
+wait 1.5
+shot barrel
+wait 0.3
