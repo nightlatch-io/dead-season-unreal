@@ -1,0 +1,19 @@
+{
+ "_note": "Each person: gender, age 0-1 (young..old), muscle and weight 0-1, race, skin, and MakeHuman parts. Zombies reuse the same parts.",
+ "sam": {"g": "male", "age": 0.25, "muscle": 0.6, "weight": 0.5, "race": "caucasian", "skin": "middleage_caucasian_male", "eyes": "brown", "parts": ["male_casualsuit05", "short01", "toigo_ankle_boots_male"], "cloth": "#5a5a4c", "dirt": 0.35},
+ "mara": {"g": "female", "age": 0.25, "muscle": 0.55, "weight": 0.45, "race": "caucasian", "skin": "middleage_caucasian_female", "eyes": "green", "parts": ["female_casualsuit01", "ponytail01", "toigo_ankle_boots_female"], "cloth": "#4a5a3a", "dirt": 0.35},
+ "tobias": {"g": "male", "age": 0.5, "muscle": 0.85, "weight": 0.65, "race": "caucasian", "skin": "jartur69_middleage_slavic_male_with_genitals_and_beard", "eyes": "grey", "parts": ["male_worksuit01", "short04", "wdg_scruffy_beard"], "cloth": "#7a4a34", "dirt": 0.4},
+ "lena": {"g": "female", "age": 0.0, "muscle": 0.6, "weight": 0.35, "race": "caucasian", "skin": "toigo_light_skin_female_ginger", "eyes": "green", "parts": ["toigo_fisherman_sweater", "toigo_wool_pants", "braid01"], "cloth": "#3a4a66", "dirt": 0.3},
+ "jonah": {"g": "male", "age": 0.3, "muscle": 0.65, "weight": 0.55, "race": "african", "skin": "middleage_african_male", "eyes": "brown", "parts": ["male_worksuit01", "jujube_newsboy_cap"], "cloth": "#6a5a3a", "dirt": 0.45},
+ "wren": {"g": "female", "age": 0.0, "muscle": 0.45, "weight": 0.4, "race": "caucasian", "skin": "toigo_light_skin_female_freckles", "eyes": "blue", "parts": ["female_casualsuit01", "long01"], "cloth": "#7a7a4a", "dirt": 0.3},
+ "aldous": {"g": "male", "age": 0.85, "muscle": 0.4, "weight": 0.5, "race": "caucasian", "skin": "old_caucasian_male", "eyes": "lightblue", "parts": ["male_elegantsuit01", "short02"], "cloth": "#242428", "dirt": 0.25},
+ "mike": {"g": "male", "age": 0.3, "muscle": 0.75, "weight": 0.55, "race": "asian", "skin": "middleage_asian_male", "eyes": "brown", "parts": ["male_casualsuit04", "short04", "toigo_ankle_boots_male"], "cloth": "#3f4757", "dirt": 0.35},
+ "karen": {"g": "female", "age": 0.4, "muscle": 0.45, "weight": 0.5, "race": "caucasian", "skin": "middleage_caucasian_female", "eyes": "brown", "parts": ["toigo_fisherman_sweater", "toigo_wool_pants", "bob01"], "cloth": "#6a767c", "dirt": 0.25},
+ "danny": {"g": "male", "age": 0.0, "muscle": 0.45, "weight": 0.4, "race": "caucasian", "skin": "young_caucasian_male", "eyes": "brownlight", "parts": ["male_casualsuit02", "short01"], "cloth": "#7a3a2a", "dirt": 0.3},
+ "zombie_a": {"g": "male", "age": 0.5, "muscle": 0.35, "weight": 0.2, "race": "caucasian", "skin": "old_caucasian_male", "eyes": "ice", "parts": ["male_casualsuit04", "short02"], "cloth": "#5a4e42", "dirt": 0.85, "rot": 0.8},
+ "zombie_b": {"g": "female", "age": 0.5, "muscle": 0.3, "weight": 0.2, "race": "caucasian", "skin": "old_caucasian_female", "eyes": "ice", "parts": ["female_casualsuit01", "bob02"], "cloth": "#6a5a56", "dirt": 0.85, "rot": 0.75},
+ "zombie_c": {"g": "male", "age": 0.3, "muscle": 0.45, "weight": 0.35, "race": "african", "skin": "old_african_male", "eyes": "ice", "parts": ["male_worksuit01"], "cloth": "#5c5c50", "dirt": 0.9, "rot": 0.7},
+ "runner": {"g": "male", "age": 0.1, "muscle": 0.55, "weight": 0.15, "race": "caucasian", "skin": "young_caucasian_male2", "eyes": "ice", "parts": ["male_casualsuit02", "short01"], "cloth": "#46566a", "dirt": 0.8, "rot": 0.7},
+ "bloater": {"g": "male", "age": 0.6, "muscle": 0.35, "weight": 1.0, "race": "caucasian", "skin": "old_caucasian_male", "eyes": "ice", "parts": ["male_casualsuit03"], "cloth": "#6a6250", "dirt": 0.9, "rot": 1.0},
+ "brute": {"g": "male", "age": 0.35, "muscle": 1.0, "weight": 0.85, "race": "african", "skin": "middleage_african_male", "eyes": "ice", "parts": ["male_worksuit01"], "cloth": "#3a3a38", "dirt": 0.95, "rot": 0.85}
+}
