@@ -11,7 +11,7 @@ press accept
 wait 0.2
 expect menu none
 hour 21
-tp 7 13
+tp 4 9
 wait 1.5
 shot barrel
 wait 0.3

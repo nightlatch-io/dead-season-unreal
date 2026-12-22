@@ -6,16 +6,19 @@ store wood 200
 give bandage 4
 mash 10
 close
+new sam
 spot plan_table
 wait 0.2
 press interact
 mash 10
 close
+new sam
 spot stash
 wait 0.2
 press interact
 mash 8
 close
+new sam
 area market
 mash 12
 say end

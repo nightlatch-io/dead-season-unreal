@@ -30,7 +30,7 @@ void FDSPlay::Check(ADSWorld& W)          // focus must always be on a real row 
 void FDSPlay::Next(ADSWorld& W)
 {
 	Keys.Empty(); Move = Aim = FVector2D::ZeroVector; bMash = bFight = false; if (At >= Lines.Num()) { Say(FString::Printf(TEXT("END bad=%d"), Bad)); FPlatformMisc::RequestExit(false); Left = 1e9; return; }
-	const FString Ln = Lines[At++].TrimStartAndEnd(); if (Ln.IsEmpty() || Ln.StartsWith(TEXT("#"))) { Left = 0; return; } TArray<FString> A; Ln.ParseIntoArrayWS(A); const FString C = A[0]; A.SetNum(8); auto N = [&](int32 I) { return FCString::Atod(*A[I]); }; Left = 0.05; FDSState& S = W.S(); const FString Rest = Ln.Mid(C.Len()).TrimStart();
+	const FString Ln = Lines[At++].TrimStartAndEnd(); if (Ln.IsEmpty() || Ln.StartsWith(TEXT("#"))) { Left = 0; return; } TArray<FString> A; Ln.ParseIntoArrayWS(A); const FString C = A[0]; A.SetNum(8); if (!W.Player && (C == TEXT("spot") || C == TEXT("near") || C == TEXT("weapon") || C == TEXT("hurt") || C == TEXT("give"))) { Say(TEXT("skipped, no player: ") + Ln); Left = 0; return; } auto N = [&](int32 I) { return FCString::Atod(*A[I]); }; Left = 0.05; FDSState& S = W.S(); const FString Rest = Ln.Mid(C.Len()).TrimStart();
 	auto AddKeys = [&](int32 From) { for (int32 I = From; I < 8 && !A[I].IsEmpty(); ++I) Keys.Add(KeyOf(A[I])); };
 	if (C == TEXT("wait")) Left = N(1);
 	else if (C == TEXT("press")) { Keys.Add(KeyOf(A[1])); Left = 0.06; Lines.Insert(TEXT("wait 0.08"), At); }
