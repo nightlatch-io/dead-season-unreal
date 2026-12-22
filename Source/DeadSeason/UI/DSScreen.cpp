@@ -113,30 +113,10 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 	}
 	const double Now = D->Now; double Ty = Ht - 176; for (int32 I = D->Toasts.Num() - 1; I >= 0; --I) { const FDSToast& T = D->Toasts[I]; const float A = float(FMath::Clamp((T.Until - Now) * 2, 0.0, 1.0)); P.Text(T.Text, { Wd / 2, Ty }, 19, Fade(T.Kind == TEXT("danger") ? FLinearColor(0.95f, 0.22f, 0.10f) : T.Kind == TEXT("warn") ? Amber : T.Kind == TEXT("loot") || T.Kind == TEXT("rescue") || T.Kind == TEXT("quest") ? Good * 1.5f : Bone, A), 0.5); Ty -= 32; }
 	if (Now < D->BannerUntil && !D->Menus.Any()) { const float A = float(FMath::Clamp((D->BannerUntil - Now), 0.0, 1.0)); P.Text(D->BannerText, { Wd / 2, Ht * 0.17 }, 44, Fade(Bone, A), 0.5, true); P.Text(D->BannerSub, { Wd / 2, Ht * 0.17 + 70 }, 20, Fade(Bone * 0.8f, A), 0.5); }
-	D->Menus.Hot.Reset(); D->Menus.HotTabs.Reset();
-	if (const FDSMenu* M = D->Menus.Top())
-	{
-		const bool bTitle = M->Name == TEXT("title"); if (!bTitle) P.Box({ 0, 0 }, { Wd, Ht }, FLinearColor(0, 0, 0, 0.55f));
-		const double Pw = bTitle ? 460 : M->bWide ? 1080 : 760, Px = bTitle ? 110 : (Wd - Pw) / 2; double Py = bTitle ? 210 : 110; const double Ph = Ht - 220; if (bTitle) { P.Text(TEXT("DEAD SEASON"), { Px, Py }, 64, Bone, 0, true); P.Text(TEXT("Early Unreal build"), { Px + 4, Py + 92 }, 14, Amber); Py += 170; }
-		else { P.Box({ Px, Py }, { Pw, Ph }, FLinearColor(Ink.R, Ink.G, Ink.B, 0.94f)); P.Edge({ Px, Py }, { Pw, Ph }, FLinearColor(0.16f, 0.12f, 0.08f)); P.Text(M->Title, { Px + 36, Py + 24 }, 28, Bone, 0, true); Py += 84; }
-		auto Screen = [&](FVector2D A, FVector2D Z) { const FVector2D A2(G.LocalToAbsolute(FVector2f(A * K)) - FVector2f(G.LocalToAbsolute(FVector2f::ZeroVector))), Z2(G.LocalToAbsolute(FVector2f((A + Z) * K)) - FVector2f(G.LocalToAbsolute(FVector2f::ZeroVector))); return FBox2D(A2, Z2); };
-		if (M->Tabs.Num()) { double X = Px + 36; for (int32 I = 0; I < M->Tabs.Num(); ++I) { const double Tw = FPen::Size(M->Tabs[I], 16, true).X; P.Text(M->Tabs[I], { X, Py }, 16, I == M->Tab ? Amber : Dim * 1.4f, 0, true); if (I == M->Tab) P.Box({ X, Py + 28 }, { Tw, 3 }, Amber); D->Menus.HotTabs.Emplace(Screen({ X - 8, Py - 4 }, { Tw + 16, 36 }), I); X += Tw + 34; } Py += 52; }
-		if (!M->Body.IsEmpty()) { int32 N = 0; const int32 Fs = 15; for (const FString& Ln : FPen::Wrap(M->Body, Fs, Pw - 72)) { if (++N > 22) break; P.Text(Ln, { Px + 36, Py }, Fs, Bone * 0.9f); Py += 24; } Py += 16; }
-		const double Bottom = bTitle ? Ht - 60 : 110 + Ph - 84, Rh = 42; D->Menus.Shown = FMath::Max(3, int32((Bottom - Py) / Rh)); const int32 Top = FMath::Clamp(M->Top, FMath::Max(0, M->Index - D->Menus.Shown + 1), FMath::Max(0, M->Index));
-		for (int32 I = Top; I < M->Rows.Num() && I < Top + D->Menus.Shown; ++I)
-		{
-			const FDSRow& R = M->Rows[I]; const bool bOn = I == M->Index; const double Y = Py + (I - Top) * Rh, Xr = bTitle ? Px : Px + 24, Wr = bTitle ? Pw : Pw - 48;
-			if (bOn) { P.Box({ Xr, Y }, { Wr, Rh - 6 }, FLinearColor(0.20f, 0.085f, 0.02f, 0.92f)); P.Edge({ Xr, Y }, { Wr, Rh - 6 }, Amber, 2.5); P.Box({ Xr - 9, Y + 9 }, { 5, Rh - 24 }, Amber); }
-			const FLinearColor C = !R.bOn ? Dim : R.Tint.A > 0 ? R.Tint : bOn ? FLinearColor(1, 0.92f, 0.78f) : Bone; P.Text(R.Text, { Xr + (bOn ? 20 : 14), Y + 2 }, 17, C); P.Text(R.Slide && bOn ? TEXT("<  ") + R.Right + TEXT("  >") : R.Right, { Xr + Wr - 16, Y + 4 }, 15, R.bOn ? C : Dim, 1);
-			D->Menus.Hot.Emplace(Screen({ Xr, Y }, { Wr, Rh - 6 }), I);
-		}
-		if (M->Rows.Num() > D->Menus.Shown) { const double H = D->Menus.Shown * Rh, F = double(D->Menus.Shown) / M->Rows.Num(); P.Box({ Px + Pw - 14, Py }, { 4, H }, FLinearColor(0.08f, 0.07f, 0.06f)); P.Box({ Px + Pw - 14, Py + H * Top / M->Rows.Num() }, { 4, H * F }, Dim); }
-		const double Hy = bTitle ? Ht - 66 : 110 + Ph - 68; if (M->Rows.IsValidIndex(M->Index) && !M->Rows[M->Index].Help.IsEmpty()) P.Text(M->Rows[M->Index].Help, { bTitle ? 110 : Px + 36, Hy }, 14, M->Rows[M->Index].bOn ? Bone * 0.8f : Amber);
-		FString Hint = FDSInput::Prompt(EDS::Accept, bPad) + TEXT("  Choose"); if (M->bCanBack) Hint += TEXT("      ") + FDSInput::Prompt(EDS::Back, bPad) + TEXT("  Back"); if (M->OnAlt) Hint += TEXT("      ") + FDSInput::Prompt(EDS::Alt, bPad) + TEXT("  ") + M->AltText; if (M->Tabs.Num()) Hint += TEXT("      ") + FDSInput::Prompt(EDS::TabPrev, bPad) + TEXT(" / ") + FDSInput::Prompt(EDS::TabNext, bPad) + TEXT("  Tabs"); P.Text(Hint, { bTitle ? 110 : Px + 36, Hy + 28 }, 13, Dim * 1.3f);
-	}
+	if (const FDSMenu* M = D->Menus.Top(); M && M->Name == TEXT("title")) { P.Text(TEXT("DEAD SEASON"), { 110, 210 }, 64, Bone, 0, true); P.Text(TEXT("Early Unreal build"), { 114, 302 }, 14, Amber); }
 	if (D->Guide && !D->Guide->bOver)          // the first day's steps, also beside the pack
 	{
-		const FDSMenu* M = D->Menus.Top(); const double Wide = M ? (Wd - (M->bWide ? 1080 : 760)) / 2 - 88 : 430; if (Wide > 200 && (!M || M->Name == TEXT("pack") || M->Name == TEXT("loot")))
+		const FDSMenu* M = D->Menus.Top(); const double Wide = 430; if (!M)
 		{
 			const auto Ln = FPen::Wrap(D->Guide->Text(bPad), 19, Wide); const bool bEnd = D->Guide->Step >= FDSGuide::End; const double Y0 = bEnd ? 84 : 34; P.Box({ 28, Y0 - 10 }, { Wide + 32, 74.0 + Ln.Num() * 30 }, FLinearColor(0.01f, 0.009f, 0.008f, 0.72f)); P.Box({ 28, Y0 - 10 }, { 4, 74.0 + Ln.Num() * 30 }, D->Guide->bDone ? Good * 1.5f : Amber);
 			P.Text(D->Guide->Title(), { 46, Y0 - 4 }, 23, D->Guide->bDone ? Good * 1.5f : Amber, 0, true); double Yt = Y0 + 34; for (const FString& X : Ln) { P.Text(X, { 46, Yt }, 19, Bone); Yt += 30; }

@@ -9,6 +9,8 @@
 #include "World/DSGuide.h"
 #include "World/DSNet.h"
 #include "World/DSWorld.h"
+#include "Framework/Application/SlateApplication.h"
+#include "UI/DSLayer.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDSPlay, Log, All);
 #if UE_BUILD_SHIPPING
@@ -28,6 +30,7 @@ void FDSPlay::Say(const FString& T) { UE_LOG(LogDSPlay, Display, TEXT("%s"), *T)
 void FDSPlay::Check(ADSWorld& W)          // focus must always be on a real row while a menu is open
 {
 	const FDSMenu* M = W.Menus.Top(); if (M && !M->Rows.IsValidIndex(M->Index)) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FOCUS LOST in %s: %d of %d"), *M->Name, M->Index, M->Rows.Num()); }
+	if (const UDSPage* P = M && W.Layer ? W.Layer->Top() : nullptr; P && P->Lost == 4) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("UNREAL FOCUS LOST in %s on %s"), *M->Name, M->On() ? *M->On()->Text : TEXT("nothing")); }
 	if (W.Player && !W.Player->bGone && !W.Player->Body->IsVisible()) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("PLAYER HIDDEN")); }
 }
 void FDSPlay::Next(ADSWorld& W)
@@ -91,7 +94,12 @@ void FDSPlay::Tick(ADSWorld& W, float Dt)
 		Keys.Empty(); const EDS All[] = { EDS::Accept, EDS::Accept, EDS::Back, EDS::Up, EDS::Down, EDS::Down, EDS::Left, EDS::Right, EDS::TabNext, EDS::TabPrev, EDS::Alt, EDS::Pause, EDS::Pack, EDS::Journal, EDS::Interact }; const EDS K = All[R.RandHelper(UE_ARRAY_COUNT(All))]; const FDSMenu* M = W.Menus.Top();
 		if (!(M && K == EDS::Accept && M->Rows.IsValidIndex(M->Index) && M->Rows[M->Index].Text == TEXT("Quit"))) Keys.Add(int32(K)); if (K == EDS::Accept) Move = FVector2D::ZeroVector; else Move = { R.FRandRange(-1, 1), R.FRandRange(-1, 1) };
 	}
-	W.In.Begin(); for (int32 K : Keys) W.In.Press(EDS(K)); W.In.Move = Move; W.In.Aim = Aim; W.In.bPadLost = bUnplug; bUnplug = false;
+	// menus get real controller events through Slate, exactly as a pad would send them
+	static const TMap<EDS, FKey> Pad = { { EDS::Accept, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Interact, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Back, EKeys::Gamepad_FaceButton_Right }, { EDS::Alt, EKeys::Gamepad_FaceButton_Left }, { EDS::Pack, EKeys::Gamepad_FaceButton_Top }, { EDS::Up, EKeys::Gamepad_DPad_Up }, { EDS::Down, EKeys::Gamepad_DPad_Down }, { EDS::Left, EKeys::Gamepad_DPad_Left }, { EDS::Right, EKeys::Gamepad_DPad_Right }, { EDS::TabNext, EKeys::Gamepad_RightShoulder }, { EDS::TabPrev, EKeys::Gamepad_LeftShoulder }, { EDS::Pause, EKeys::Gamepad_Special_Right }, { EDS::Journal, EKeys::Gamepad_Special_Left }, { EDS::Attack, EKeys::Gamepad_RightTrigger }, { EDS::Aim, EKeys::Gamepad_LeftTrigger } };
+	auto Send = [](const FKey& K, bool bDown) { const FKeyEvent E(K, FModifierKeysState(), 0, false, 0, 0); if (bDown) FSlateApplication::Get().ProcessKeyDownEvent(E); else FSlateApplication::Get().ProcessKeyUpEvent(E); };
+	for (auto It = Sent.CreateIterator(); It; ++It) if (!Keys.Contains(*It)) { Send(Pad[EDS(*It)], false); It.RemoveCurrent(); } for (auto It = Game.CreateIterator(); It; ++It) if (!Keys.Contains(*It)) It.RemoveCurrent();
+	const bool bMenu = W.Menus.Any(); for (int32 K : Keys) if (bMenu && !Sent.Contains(K) && !Game.Contains(K) && Pad.Contains(EDS(K))) { Sent.Add(K); Send(Pad[EDS(K)], true); }
+	W.In.Begin(); if (!bMenu) for (int32 K : Keys) if (!Sent.Contains(K)) { Game.Add(K); W.In.Press(EDS(K)); } W.In.Move = Move; W.In.Aim = Aim; W.In.bPadLost = bUnplug; bUnplug = false;
 	if (bFight && W.Player && !W.Player->bGone && !W.Menus.Any())      // aim at the nearest one and swing
 	{
 		ADSPerson* B = nullptr; double Bd = 1e9; for (auto& Z : W.People) if (Z->Kind == EDSKind::Dead && !Z->bGone) if (const double D = FVector::Dist2D(Z->GetActorLocation(), W.Player->GetActorLocation()); D < Bd) { Bd = D; B = Z; }

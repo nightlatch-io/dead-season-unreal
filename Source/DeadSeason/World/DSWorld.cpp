@@ -12,6 +12,8 @@
 #include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Misc/ScopeExit.h"
+#include "UI/DSLayer.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -63,6 +65,7 @@ void ADSWorld::BeginPlay()
 	for (int32 I = 0; I < 90; ++I) { UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->SetVisibility(false); C->SetMobility(EComponentMobility::Movable); C->RegisterComponent(); auto* M = UMaterialInstanceDynamic::Create(ADSArea::Surface(TEXT("M_Flat")), this); C->SetMaterial(0, M); BitParts.Add(C); BitMats.Add(M); FDSBit B; B.C = C; Bits.Add(B); }
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetViewTarget(Camera); PC->bShowMouseCursor = true; PC->bEnableClickEvents = false; FInputModeGameAndUI Mode; Mode.SetHideCursorDuringCapture(false); PC->SetInputMode(Mode); }
 	if (GetWorld()->GetGameViewport()) { Screen = SNew(SDSScreen).World(this); GetWorld()->GetGameViewport()->AddViewportWidgetContent(Screen.ToSharedRef(), 10); }
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && PC->IsLocalController()) { Layer = CreateWidget<UDSLayer>(PC); Layer->AddToViewport(20); }
 	Menus.Sound = [this](const TCHAR* N) { Play(*(FString(TEXT("ui_")) + N)); }; Hook(); Net = MakeShared<FDSNet>(*this); Title(); Script = FDSPlay::Make();
 }
 void ADSWorld::EndPlay(const EEndPlayReason::Type R) { Net.Reset(); Unhook(); if (Screen && GetWorld()->GetGameViewport()) GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Screen.ToSharedRef()); Screen.Reset(); Super::EndPlay(R); }
@@ -83,7 +86,7 @@ void ADSWorld::Play(const TCHAR* Name, const FVector* At, float Vol)
 {
 	static TMap<FString, TWeakObjectPtr<USoundBase>> Known; auto* K = Known.Find(Name);
 	if (!K) { USoundBase* B = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet); if (B) B->AddToRoot(); K = &Known.Add(Name, B); }
-	if (At && Net && Net->Hosting() && Net->Players() > 1) { static const TSet<FString> Far = { TEXT("bell"), TEXT("hammer"), TEXT("tree_fall"), TEXT("burst"), TEXT("burn"), TEXT("wall_hit"), TEXT("chop") }; if (Far.Contains(Name)) { FJson M = FDSNet::Msg(TEXT("snd")); M->SetStringField(TEXT("t"), Name); M->SetNumberField(TEXT("x"), At->X); M->SetNumberField(TEXT("y"), At->Y); Net->Tell(M); } }
+	if (At && Net && Net->Hosting() && Net->Players() > 1) { static const TSet<FString> Carries = { TEXT("bell"), TEXT("hammer"), TEXT("tree_fall"), TEXT("burst"), TEXT("burn"), TEXT("wall_hit"), TEXT("chop") }; if (Carries.Contains(Name)) { FJson M = FDSNet::Msg(TEXT("snd")); M->SetStringField(TEXT("t"), Name); M->SetNumberField(TEXT("x"), At->X); M->SetNumberField(TEXT("y"), At->Y); Net->Tell(M); } }
 	if (!K->IsValid() || !Game) return; Vol *= Game->Opt.Volume / 100.f; if (At) Vol *= FMath::Clamp(1.2 - D2(*At, CamAt) / 40, 0.0, 1.0); if (Vol > 0.01f) UGameplayStatics::PlaySound2D(this, K->Get(), Vol, Rnd(0.94f, 1.06f));
 }
 void ADSWorld::StepSound(float Dt)          // wind, night, rain and music, each fading toward how much it's wanted
@@ -375,11 +378,11 @@ FDSGoal ADSWorld::Goal() const
 void ADSWorld::Tick(float Dt) { Super::Tick(Dt); APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (Script) { Script->Tick(*this, Dt); return; } In.Poll(PC, Dt); if (!In.bScripted) Step(FMath::Min(Dt, 0.05f)); }
 void ADSWorld::Step(float Dt)
 {
-	Net->Tick(Dt); Now += Dt; FadeIn = FMath::Max(0.f, FadeIn - Dt * 1.2f); HitFlash = FMath::Max(0.f, HitFlash - Dt * 2); Toasts.RemoveAll([this](const FDSToast& T) { return T.Until < Now; }); const bool bWas = Menus.Any();
+	Net->Tick(Dt); Now += Dt; FadeIn = FMath::Max(0.f, FadeIn - Dt * 1.2f); HitFlash = FMath::Max(0.f, HitFlash - Dt * 2); Toasts.RemoveAll([this](const FDSToast& T) { return T.Until < Now; }); const bool bWas = Menus.Any(); ON_SCOPE_EXIT { if (Layer) Layer->Sync(*this); };
 	if (bTitle && Now > 2) { static bool bOnce = false; if (!bOnce) { bOnce = true; FDSUpdate::Get().ReachedTitle(); if (!Script || FParse::Param(FCommandLine::Get(), TEXT("TryUpdate"))) FDSUpdate::Get().Start(Game->Opt.bUpdate); } }
 	if (!PendingArea.IsEmpty()) { const FString A = PendingArea; PendingArea.Empty(); Travel(A); }
 	if (In.bPadLost && !bWas && !bTitle) OpenPause();
-	if (bWas) Menus.Input(In, Dt);
+	if (bWas) { Menus.Run(); In.SwallowAll(); }
 	else if (!bTitle && Player && !Player->bGone) { if (In.Hit(EDS::Pause)) OpenPause(); else if (In.Hit(EDS::Pack)) OpenPack(); else if (In.Hit(EDS::Journal)) OpenJournal(); if (Menus.Any()) In.SwallowAll(); }
 	const bool bOn = Net->On(), bGuest = Net->Guest(), bStop = !bOn && (Menus.Any() || bWas); for (auto& P : People) P->Freeze(bStop);
 	if (!bStop && !bTitle && Player && Area)
