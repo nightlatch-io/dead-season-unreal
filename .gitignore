@@ -25,3 +25,6 @@ Content/Developers/
 Content/Audio/
 Releases/
 Content/Voice/
+
+# Which PC makes the Windows builds
+Tools/windows/local.sh

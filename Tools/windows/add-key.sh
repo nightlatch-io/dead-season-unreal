@@ -3,7 +3,7 @@
 # You type the Windows password yourself; it is not stored. The key only works from this laptop's Tailscale address.
 # Undo: on the PC, remove the "dead-season-build" line from the file this prints.
 set -euo pipefail
-WHO="${1:-linuxshare@ge76raider}"; KEY="$HOME/.ssh/dead_season_build"
+WHO="${1:?Usage: add-key.sh account@pc}"; KEY="$HOME/.ssh/dead_season_build"
 LINE="from=\"$(tailscale ip -4 | head -1)\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding $(cat "$KEY.pub")"
 read -r -d '' PS <<P || true
 \$ErrorActionPreference = 'Stop'; \$ProgressPreference = 'SilentlyContinue'
