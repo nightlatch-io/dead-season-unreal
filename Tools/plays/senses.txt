@@ -30,7 +30,7 @@ wait 5
 hp after
 god
 tp 0 0
-wait 2.2
+wait 3
 dead
 expect nearest Search
 wait 14
