@@ -1,0 +1,455 @@
+{
+ "survivors": [
+  {
+   "id": "sam",
+   "name": "Sam Carter",
+   "bio": "High school shop teacher. Good at a little of everything, and hard to rattle.",
+   "starting": true,
+   "recommended": true,
+   "colors": {
+    "coat": "#4a4a40",
+    "pants": "#2e3440",
+    "skin": "#b88a6a",
+    "hair": "#3a2a1a"
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Ranger",
+    "variant": 1,
+    "hair": "Hair_SimpleParted"
+   },
+   "speed": 1.0,
+   "health": 110,
+   "stamina": 110,
+   "skills": {
+    "melee": 3,
+    "shooting": 3,
+    "scavenging": 3,
+    "building": 3,
+    "farming": 3,
+    "medicine": 2
+   },
+   "affinity": {
+    "blunt": 1.1,
+    "blade": 1.05,
+    "firearm": 1.05,
+    "heavy": 1.0,
+    "bow": 1.0
+   },
+   "weapons": [
+    "baseball_bat",
+    "revolver"
+   ],
+   "trait": {
+    "name": "Steady",
+    "desc": "No weak spots. Searches and reloads a little faster.",
+    "search_mult": 0.85,
+    "reload_mult": 0.9
+   }
+  },
+  {
+   "id": "mara",
+   "name": "Mara Voss",
+   "bio": "Former county game warden. Calm hands, sharp eyes.",
+   "starting": true,
+   "colors": {
+    "coat": "#4a5a3a",
+    "pants": "#3a3228",
+    "skin": "#c8a080",
+    "hair": "#3a2418"
+   },
+   "speed": 1.0,
+   "health": 105,
+   "stamina": 100,
+   "skills": {
+    "melee": 2,
+    "shooting": 5,
+    "scavenging": 3,
+    "building": 1,
+    "farming": 2,
+    "medicine": 2
+   },
+   "affinity": {
+    "firearm": 1.35,
+    "bow": 1.25,
+    "blade": 1.0,
+    "blunt": 0.95,
+    "heavy": 0.9
+   },
+   "weapons": [
+    "kitchen_knife",
+    "revolver"
+   ],
+   "trait": {
+    "name": "Marksman",
+    "desc": "Steadier aim; firearms reload 20% faster.",
+    "reload_mult": 0.8
+   },
+   "look": {
+    "body": "Female",
+    "outfit": "Ranger",
+    "variant": 2,
+    "hair": "Hair_Buns"
+   }
+  },
+  {
+   "id": "tobias",
+   "name": "Tobias Reed",
+   "bio": "Carpenter. Built half the barns in the valley. Slow to anger, slower to fall.",
+   "starting": true,
+   "colors": {
+    "coat": "#6a3a24",
+    "pants": "#2a2a30",
+    "skin": "#a8785a",
+    "hair": "#5a5a58"
+   },
+   "speed": 0.94,
+   "health": 125,
+   "stamina": 110,
+   "skills": {
+    "melee": 4,
+    "shooting": 1,
+    "scavenging": 2,
+    "building": 5,
+    "farming": 3,
+    "medicine": 0
+   },
+   "affinity": {
+    "heavy": 1.4,
+    "blunt": 1.25,
+    "blade": 0.9,
+    "firearm": 0.85,
+    "bow": 0.85
+   },
+   "weapons": [
+    "wood_axe"
+   ],
+   "trait": {
+    "name": "Master Builder",
+    "desc": "Construction progresses 50% faster while he is home.",
+    "build_mult": 1.5
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Peasant",
+    "variant": 3,
+    "hair": "Hair_Buzzed",
+    "beard": true
+   }
+  },
+  {
+   "id": "lena",
+   "name": "Lena Hart",
+   "bio": "Cross-country runner turned courier of the dead roads.",
+   "starting": true,
+   "colors": {
+    "coat": "#2a3a5a",
+    "pants": "#3a3a3a",
+    "skin": "#e0b8a0",
+    "hair": "#8a3a1a"
+   },
+   "speed": 1.12,
+   "health": 95,
+   "stamina": 125,
+   "skills": {
+    "melee": 3,
+    "shooting": 2,
+    "scavenging": 5,
+    "building": 1,
+    "farming": 1,
+    "medicine": 1
+   },
+   "affinity": {
+    "blade": 1.35,
+    "bow": 1.1,
+    "blunt": 0.95,
+    "firearm": 0.9,
+    "heavy": 0.85
+   },
+   "weapons": [
+    "machete"
+   ],
+   "trait": {
+    "name": "Light Feet",
+    "desc": "Sprinting costs less stamina; searches containers faster.",
+    "search_mult": 0.6,
+    "sprint_cost_mult": 0.7
+   },
+   "look": {
+    "body": "Female",
+    "outfit": "Peasant",
+    "variant": 1,
+    "hair": "Hair_Long"
+   }
+  },
+  {
+   "id": "jonah",
+   "name": "Jonah Pike",
+   "bio": "Mechanic from the Route 9 garage. Can fix anything but people.",
+   "recruit_area": "outskirts",
+   "colors": {
+    "coat": "#5a4a2a",
+    "pants": "#2a3040",
+    "skin": "#7a5038",
+    "hair": "#1a1a1a"
+   },
+   "speed": 0.95,
+   "health": 115,
+   "stamina": 100,
+   "skills": {
+    "melee": 3,
+    "shooting": 3,
+    "scavenging": 3,
+    "building": 4,
+    "farming": 0,
+    "medicine": 1
+   },
+   "affinity": {
+    "blunt": 1.3,
+    "firearm": 1.15,
+    "heavy": 1.1,
+    "blade": 0.9,
+    "bow": 0.8
+   },
+   "weapons": [
+    "lead_pipe",
+    "shotgun"
+   ],
+   "trait": {
+    "name": "Tinkerer",
+    "desc": "Workshop yields extra parts each day.",
+    "parts_per_day": 1
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Peasant",
+    "variant": 2,
+    "hair": "Hair_Buzzed"
+   }
+  },
+  {
+   "id": "wren",
+   "name": "Wren Ashby",
+   "bio": "Grew up on the Ashby orchard. Knows the soil and the seasons.",
+   "recruit_area": "market",
+   "colors": {
+    "coat": "#6a6a3a",
+    "pants": "#4a3a2a",
+    "skin": "#d8a888",
+    "hair": "#c0a050"
+   },
+   "speed": 1.08,
+   "health": 90,
+   "stamina": 110,
+   "skills": {
+    "melee": 2,
+    "shooting": 2,
+    "scavenging": 3,
+    "building": 2,
+    "farming": 5,
+    "medicine": 2
+   },
+   "affinity": {
+    "heavy": 1.2,
+    "bow": 1.3,
+    "blade": 1.0,
+    "blunt": 1.0,
+    "firearm": 0.9
+   },
+   "weapons": [
+    "pitchfork",
+    "crossbow"
+   ],
+   "trait": {
+    "name": "Green Thumb",
+    "desc": "Garden yields 50% more while she tends it.",
+    "garden_mult": 1.5
+   },
+   "look": {
+    "body": "Female",
+    "outfit": "Peasant",
+    "variant": 3,
+    "hair": "Hair_Long"
+   }
+  },
+  {
+   "id": "aldous",
+   "name": "Father Aldous Crane",
+   "bio": "Kept the chapel bell ringing for the lost. Steady nerves, gentle hands.",
+   "recruit_area": "chapel",
+   "colors": {
+    "coat": "#1a1a1e",
+    "pants": "#1a1a1e",
+    "skin": "#c89878",
+    "hair": "#d0d0d0"
+   },
+   "speed": 0.95,
+   "health": 100,
+   "stamina": 100,
+   "skills": {
+    "melee": 2,
+    "shooting": 1,
+    "scavenging": 2,
+    "building": 1,
+    "farming": 2,
+    "medicine": 5
+   },
+   "affinity": {
+    "blunt": 1.2,
+    "blade": 0.9,
+    "firearm": 0.85,
+    "heavy": 0.9,
+    "bow": 0.8
+   },
+   "weapons": [
+    "baseball_bat"
+   ],
+   "trait": {
+    "name": "Shepherd",
+    "desc": "Infirmary heals twice as fast; morale never collapses.",
+    "heal_mult": 2.0
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Ranger",
+    "variant": 3,
+    "hair": "Hair_SimpleParted",
+    "beard": true
+   }
+  },
+  {
+   "id": "mike",
+   "name": "Mike Delgado",
+   "bio": "County sheriff's deputy. Held the gas station alone for a week.",
+   "recruit_area": "outskirts",
+   "colors": {
+    "coat": "#3a4250",
+    "pants": "#2a2a2e",
+    "skin": "#9a6a4a",
+    "hair": "#1a1410"
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Ranger",
+    "variant": 2,
+    "hair": "Hair_Buzzed",
+    "beard": true
+   },
+   "speed": 1.0,
+   "health": 115,
+   "stamina": 100,
+   "skills": {
+    "melee": 3,
+    "shooting": 4,
+    "scavenging": 2,
+    "building": 2,
+    "farming": 1,
+    "medicine": 2
+   },
+   "affinity": {
+    "firearm": 1.25,
+    "blunt": 1.1,
+    "blade": 0.95,
+    "heavy": 0.95,
+    "bow": 0.9
+   },
+   "weapons": [
+    "lead_pipe",
+    "hunting_rifle"
+   ],
+   "trait": {
+    "name": "Deputy",
+    "desc": "Reloads firearms 15% faster.",
+    "reload_mult": 0.85
+   }
+  },
+  {
+   "id": "karen",
+   "name": "Karen Brooks",
+   "bio": "ER nurse from Holloway's Pharmacy. Patched up half the street before it fell.",
+   "recruit_area": "market",
+   "colors": {
+    "coat": "#5a6a70",
+    "pants": "#3a3a44",
+    "skin": "#e0b89a",
+    "hair": "#6a4a2a"
+   },
+   "look": {
+    "body": "Female",
+    "outfit": "Peasant",
+    "variant": 2,
+    "hair": "Hair_Buns"
+   },
+   "speed": 1.0,
+   "health": 100,
+   "stamina": 105,
+   "skills": {
+    "melee": 2,
+    "shooting": 2,
+    "scavenging": 3,
+    "building": 1,
+    "farming": 2,
+    "medicine": 5
+   },
+   "affinity": {
+    "blade": 1.15,
+    "bow": 1.05,
+    "blunt": 1.0,
+    "firearm": 0.95,
+    "heavy": 0.85
+   },
+   "weapons": [
+    "kitchen_knife"
+   ],
+   "trait": {
+    "name": "ER Nurse",
+    "desc": "The infirmary heals 75% faster.",
+    "heal_mult": 1.75
+   }
+  },
+  {
+   "id": "danny",
+   "name": "Danny Walsh",
+   "bio": "Seventeen. Had the paper route on Chapel Hill and knows every back yard.",
+   "recruit_area": "chapel",
+   "colors": {
+    "coat": "#7a3a2a",
+    "pants": "#2a3040",
+    "skin": "#d8a888",
+    "hair": "#a07040"
+   },
+   "look": {
+    "body": "Male",
+    "outfit": "Peasant",
+    "variant": 1,
+    "hair": "Hair_SimpleParted"
+   },
+   "speed": 1.1,
+   "health": 95,
+   "stamina": 120,
+   "skills": {
+    "melee": 2,
+    "shooting": 2,
+    "scavenging": 5,
+    "building": 2,
+    "farming": 2,
+    "medicine": 1
+   },
+   "affinity": {
+    "blade": 1.1,
+    "bow": 1.1,
+    "blunt": 1.05,
+    "firearm": 0.9,
+    "heavy": 0.85
+   },
+   "weapons": [
+    "machete"
+   ],
+   "trait": {
+    "name": "Paper Route",
+    "desc": "Searches containers 30% faster.",
+    "search_mult": 0.7
+   }
+  }
+ ]
+}

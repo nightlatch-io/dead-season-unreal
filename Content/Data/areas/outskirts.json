@@ -1,0 +1,668 @@
+{
+ "areas": [
+  {
+   "id": "outskirts",
+   "name": "Route 9 Outskirts",
+   "kind": "district",
+   "size": [
+    120,
+    120
+   ],
+   "seed": 909,
+   "music": "town",
+   "night_music": "night",
+   "ground": "roadside",
+   "travel_minutes": 40,
+   "danger": 1.0,
+   "desc": "The highway into Wrenfield: a gas station, Pike's garage, an orchard gone wild.",
+   "player_spawn": [
+    0,
+    50
+   ],
+   "arrive_at": [
+    0,
+    50
+   ],
+   "yields": {
+    "scrap": 2,
+    "fuel": 1,
+    "fresh_produce": 2
+   },
+   "interactables": [
+    {
+     "type": "travel",
+     "pos": [
+      3,
+      54
+     ],
+     "label": "Road home"
+    },
+    {
+     "type": "rescue",
+     "survivor": "jonah",
+     "pos": [
+      22,
+      -14
+     ],
+     "label": "Jonah Pike (trapped in the garage)"
+    },
+    {
+     "type": "rescue",
+     "survivor": "mike",
+     "pos": [
+      -36,
+      -5
+     ],
+     "label": "Mike Delgado (barricaded in the house)"
+    },
+    {
+     "type": "nest",
+     "id": "out_nest",
+     "pos": [
+      -24,
+      -30
+     ],
+     "hp": 400,
+     "spawn": {
+      "walker": 3,
+      "runner": 1
+     },
+     "interval": 22
+    },
+    {
+     "type": "container",
+     "id": "out_gas_counter",
+     "kind": "cabinet",
+     "pos": [
+      -12,
+      2
+     ],
+     "loot_table": "shop",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "out_gas_back",
+     "kind": "locker",
+     "pos": [
+      -15,
+      4
+     ],
+     "loot_table": "garage",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "out_garage_bench",
+     "kind": "crate",
+     "pos": [
+      18,
+      -12
+     ],
+     "loot_table": "garage",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "out_garage_safe",
+     "kind": "safe",
+     "pos": [
+      26,
+      -16
+     ],
+     "loot_table": "gunsafe",
+     "respawn_days": 0
+    },
+    {
+     "type": "container",
+     "id": "out_car1",
+     "kind": "car",
+     "pos": [
+      3,
+      30
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "container",
+     "id": "out_car2",
+     "kind": "car",
+     "pos": [
+      -3,
+      12
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "container",
+     "id": "out_car3",
+     "kind": "car",
+     "pos": [
+      4,
+      -22
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "container",
+     "id": "out_house1",
+     "kind": "fridge",
+     "pos": [
+      -30,
+      20
+     ],
+     "loot_table": "kitchen",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "out_house2",
+     "kind": "cabinet",
+     "pos": [
+      -34,
+      24
+     ],
+     "loot_table": "pharmacy",
+     "respawn_days": 6
+    },
+    {
+     "type": "container",
+     "id": "out_orchard1",
+     "kind": "crate",
+     "pos": [
+      32,
+      26
+     ],
+     "loot_table": "kitchen",
+     "respawn_days": 3
+    },
+    {
+     "type": "container",
+     "id": "out_woodpile",
+     "kind": "woodpile",
+     "pos": [
+      -38,
+      10
+     ],
+     "loot_table": "woodpile",
+     "respawn_days": 2
+    },
+    {
+     "type": "note",
+     "pos": [
+      -10,
+      6
+     ],
+     "text": "Scrawled on the register tape:\n\n'Pike locked himself in the garage when the bus came through. We heard the shotgun for two days. Then the mirror flashes started.'"
+    }
+   ],
+   "props": [
+    {
+     "type": "road",
+     "from": [
+      0,
+      60
+     ],
+     "to": [
+      0,
+      -60
+     ],
+     "width": 7,
+     "shoulder": 1.5
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      -8
+     ],
+     "to": [
+      40,
+      -8
+     ],
+     "width": 5,
+     "shoulder": 1.2
+    },
+    {
+     "type": "gas_station",
+     "pos": [
+      -14,
+      2
+     ],
+     "rot": 90
+    },
+    {
+     "type": "house",
+     "pos": [
+      22,
+      -16
+     ],
+     "rot": 0,
+     "size": [
+      12,
+      9
+     ],
+     "height": 4.5,
+     "wall": "#5a5048",
+     "roof": "#3a3a3a",
+     "label": "PIKE AUTO REPAIR"
+    },
+    {
+     "type": "house",
+     "pos": [
+      -32,
+      22
+     ],
+     "rot": 90,
+     "size": [
+      9,
+      8
+     ],
+     "height": 5,
+     "wall": "#7a6a5a",
+     "roof": "#4a2a22",
+     "boarded": true
+    },
+    {
+     "type": "house",
+     "pos": [
+      -36,
+      -6
+     ],
+     "rot": 90,
+     "size": [
+      8,
+      7
+     ],
+     "height": 5,
+     "wall": "#6a7070",
+     "roof": "#3a2a22",
+     "ruined": true
+    },
+    {
+     "type": "car",
+     "pos": [
+      3,
+      30
+     ],
+     "rot": 170
+    },
+    {
+     "type": "car",
+     "pos": [
+      -3,
+      12
+     ],
+     "rot": 10,
+     "wrecked": true
+    },
+    {
+     "type": "car",
+     "pos": [
+      4,
+      -22
+     ],
+     "rot": 200
+    },
+    {
+     "type": "car",
+     "pos": [
+      -2,
+      -40
+     ],
+     "rot": 90,
+     "wrecked": true
+    },
+    {
+     "type": "bus",
+     "pos": [
+      6,
+      -2
+     ],
+     "rot": 75
+    },
+    {
+     "type": "barricade",
+     "pos": [
+      0,
+      -50
+     ],
+     "rot": 0
+    },
+    {
+     "type": "fence",
+     "from": [
+      24,
+      18
+     ],
+     "to": [
+      50,
+      18
+     ]
+    },
+    {
+     "type": "fence",
+     "from": [
+      24,
+      18
+     ],
+     "to": [
+      24,
+      40
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -6,
+      -4
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      6,
+      20
+     ]
+    },
+    {
+     "type": "fire_barrel",
+     "pos": [
+      16,
+      -6
+     ]
+    },
+    {
+     "type": "bodies",
+     "pos": [
+      8,
+      -4
+     ],
+     "count": 6
+    },
+    {
+     "type": "sign",
+     "pos": [
+      -5,
+      40
+     ],
+     "text": "WRENFIELD  3\nRoute 9"
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Stop",
+     "pos": [
+      5,
+      -12
+     ],
+     "rot": 180
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Triangle",
+     "pos": [
+      -5,
+      34
+     ],
+     "rot": 0
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Triangle",
+     "pos": [
+      5,
+      -38
+     ],
+     "rot": 180
+    },
+    {
+     "type": "zkit",
+     "model": "container_red",
+     "pos": [
+      -26,
+      -22
+     ],
+     "rot": 15,
+     "col": [
+      5.7,
+      2.6,
+      2.6
+     ],
+     "radius": 3.2
+    },
+    {
+     "type": "zkit",
+     "model": "container_green",
+     "pos": [
+      -27,
+      -28
+     ],
+     "rot": 10,
+     "col": [
+      5.7,
+      2.6,
+      2.6
+     ],
+     "radius": 3.2
+    },
+    {
+     "type": "zkit",
+     "model": "traffic_barrier_1",
+     "pos": [
+      -2,
+      -50
+     ],
+     "rot": 0,
+     "col": [
+      1.5,
+      1.1,
+      0.8
+     ],
+     "radius": 1.2
+    },
+    {
+     "type": "zkit",
+     "model": "traffic_barrier_1",
+     "pos": [
+      2,
+      -50
+     ],
+     "rot": 0,
+     "col": [
+      1.5,
+      1.1,
+      0.8
+     ],
+     "radius": 1.2
+    },
+    {
+     "type": "zkit",
+     "model": "town_sign",
+     "pos": [
+      6,
+      50
+     ],
+     "rot": 180,
+     "col": [
+      1.0,
+      5.0,
+      1.0
+     ],
+     "radius": 2.0
+    },
+    {
+     "type": "zkit",
+     "model": "wheels_stack",
+     "pos": [
+      -20,
+      6
+     ],
+     "col": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "radius": 0.6
+    },
+    {
+     "type": "car",
+     "pos": [
+      16,
+      -8
+     ],
+     "rot": 95,
+     "model": "vehicle_pickup"
+    },
+    {
+     "type": "lot",
+     "pos": [
+      -9,
+      2
+     ],
+     "size": [
+      14,
+      11
+     ],
+     "rot": 90,
+     "surface": "concrete"
+    },
+    {
+     "type": "lot",
+     "pos": [
+      -16.5,
+      22
+     ],
+     "size": [
+      22,
+      3
+     ]
+    },
+    {
+     "type": "lot",
+     "pos": [
+      -19,
+      -6
+     ],
+     "size": [
+      26,
+      3
+     ]
+    },
+    {
+     "type": "lot",
+     "pos": [
+      33,
+      -16
+     ],
+     "size": [
+      9,
+      8
+     ],
+     "rot": 90,
+     "stalls": 2
+    }
+   ],
+   "scatter": [
+    {
+     "type": "orchard",
+     "count": 28,
+     "rect": [
+      26,
+      20,
+      50,
+      50
+     ]
+    },
+    {
+     "type": "tree",
+     "count": 60,
+     "min_r": 40,
+     "max_r": 85,
+     "avoid_road": true
+    },
+    {
+     "type": "pine",
+     "count": 40,
+     "min_r": 45,
+     "max_r": 85
+    },
+    {
+     "type": "rock",
+     "count": 20,
+     "min_r": 15,
+     "max_r": 80,
+     "avoid_road": true
+    },
+    {
+     "type": "bush",
+     "count": 50,
+     "min_r": 10,
+     "max_r": 80,
+     "avoid_road": true
+    },
+    {
+     "type": "debris",
+     "count": 40,
+     "min_r": 0,
+     "max_r": 40
+    },
+    {
+     "type": "grass",
+     "count": 1,
+     "density": 0.8
+    }
+   ],
+   "spawns": [
+    {
+     "enemy": "walker",
+     "count": 10,
+     "pos": [
+      0,
+      0
+     ],
+     "radius": 40
+    },
+    {
+     "enemy": "walker",
+     "count": 4,
+     "pos": [
+      18,
+      -14
+     ],
+     "radius": 8
+    },
+    {
+     "enemy": "runner",
+     "count": 2,
+     "pos": [
+      -20,
+      -26
+     ],
+     "radius": 10
+    },
+    {
+     "enemy": "lurker",
+     "count": 2,
+     "pos": [
+      -34,
+      22
+     ],
+     "radius": 4,
+     "night_only": true
+    }
+   ],
+   "night_spawns": {
+    "interval": 9,
+    "max_alive": 28,
+    "types": {
+     "walker": 5,
+     "runner": 3,
+     "lurker": 1
+    }
+   }
+  }
+ ]
+}

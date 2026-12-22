@@ -1,0 +1,490 @@
+{
+ "buildings": [
+  {
+   "id": "farmhouse",
+   "name": "Farmhouse",
+   "desc": "The heart of the homestead. Beds, a hearth, and the planning table.",
+   "start_level": 1,
+   "plot": "farmhouse",
+   "unlock": {
+    "building": "woodshed",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Drafty Farmhouse",
+     "cost": {},
+     "hours": 0,
+     "bonus": {
+      "beds": 3,
+      "warmth": 1,
+      "storage": 200
+     }
+    },
+    {
+     "name": "Boarded Farmhouse",
+     "cost": {
+      "wood": 20,
+      "scrap": 10,
+      "cloth": 6
+     },
+     "hours": 10,
+     "bonus": {
+      "beds": 4,
+      "warmth": 2,
+      "storage": 300,
+      "defense": 4,
+      "morale": 5
+     }
+    },
+    {
+     "name": "Fortified Manor",
+     "cost": {
+      "wood": 40,
+      "scrap": 40,
+      "cloth": 10
+     },
+     "hours": 20,
+     "bonus": {
+      "beds": 5,
+      "warmth": 3,
+      "storage": 450,
+      "defense": 10,
+      "morale": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": "palisade",
+   "name": "Wall",
+   "desc": "Sharpened timber walls ringing the property. The dead must break them to reach you.",
+   "start_level": 0,
+   "plot": "palisade",
+   "levels": [
+    {
+     "name": "Open Fields",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Timber Wall",
+     "cost": {
+      "wood": 25,
+      "cloth": 4
+     },
+     "hours": 4,
+     "bonus": {
+      "defense": 12,
+      "wall_hp": 400
+     }
+    },
+    {
+     "name": "Braced Wall",
+     "cost": {
+      "wood": 35,
+      "scrap": 25
+     },
+     "hours": 14,
+     "bonus": {
+      "defense": 22,
+      "wall_hp": 900
+     }
+    },
+    {
+     "name": "Iron-Clad Bulwark",
+     "cost": {
+      "scrap": 65,
+      "wood": 20
+     },
+     "hours": 24,
+     "bonus": {
+      "defense": 36,
+      "wall_hp": 1600
+     }
+    }
+   ]
+  },
+  {
+   "id": "watchtower",
+   "name": "Watchtower",
+   "desc": "Guards posted here shoot at the dead during night raids.",
+   "start_level": 0,
+   "plot": "watchtower",
+   "unlock": {
+    "building": "woodshed",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Empty Rise",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Lookout Platform",
+     "cost": {
+      "wood": 15,
+      "cloth": 3
+     },
+     "hours": 6,
+     "bonus": {
+      "guard_slots": 1,
+      "defense": 6
+     }
+    },
+    {
+     "name": "Covered Tower",
+     "cost": {
+      "wood": 20,
+      "scrap": 16
+     },
+     "hours": 10,
+     "bonus": {
+      "guard_slots": 2,
+      "defense": 12
+     }
+    },
+    {
+     "name": "Signal Tower",
+     "cost": {
+      "wood": 20,
+      "scrap": 15,
+      "parts": 6,
+      "fuel": 2
+     },
+     "hours": 16,
+     "bonus": {
+      "guard_slots": 3,
+      "defense": 18,
+      "searchlight": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "well",
+   "name": "Well",
+   "desc": "Clean water, every day.",
+   "start_level": 1,
+   "plot": "well",
+   "unlock": {
+    "building": "workshop",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Fouled Well",
+     "cost": {},
+     "hours": 0,
+     "bonus": {
+      "water_per_day": 2
+     }
+    },
+    {
+     "name": "Hand Pump",
+     "cost": {
+      "scrap": 8,
+      "parts": 3
+     },
+     "hours": 5,
+     "bonus": {
+      "water_per_day": 6
+     }
+    },
+    {
+     "name": "Cistern & Filter",
+     "cost": {
+      "scrap": 15,
+      "parts": 6,
+      "cloth": 4
+     },
+     "hours": 10,
+     "bonus": {
+      "water_per_day": 12
+     }
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "name": "Garden",
+   "desc": "Fresh food in the warm months. Nothing grows under snow.",
+   "start_level": 0,
+   "plot": "garden",
+   "levels": [
+    {
+     "name": "Overgrown Plot",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Turned Beds",
+     "cost": {
+      "wood": 6,
+      "seeds": 3
+     },
+     "hours": 4,
+     "bonus": {
+      "food_per_day": 3
+     }
+    },
+    {
+     "name": "Fenced Garden",
+     "cost": {
+      "wood": 12,
+      "seeds": 5,
+      "scrap": 4
+     },
+     "hours": 8,
+     "bonus": {
+      "food_per_day": 6
+     }
+    },
+    {
+     "name": "Cold Frames",
+     "cost": {
+      "wood": 15,
+      "scrap": 8,
+      "cloth": 6,
+      "seeds": 6
+     },
+     "hours": 12,
+     "bonus": {
+      "food_per_day": 9,
+      "winter_growing": 0.35
+     }
+    }
+   ]
+  },
+  {
+   "id": "smokehouse",
+   "name": "Smokehouse",
+   "desc": "Turns fresh food and meat into preserved stores that survive the winter.",
+   "start_level": 0,
+   "plot": "smokehouse",
+   "unlock": {
+    "building": "palisade",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Collapsed Shed",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Smoke Shed",
+     "cost": {
+      "wood": 12
+     },
+     "hours": 6,
+     "bonus": {
+      "preserve_per_day": 4
+     }
+    },
+    {
+     "name": "Curing House",
+     "cost": {
+      "wood": 18,
+      "scrap": 14
+     },
+     "hours": 10,
+     "bonus": {
+      "preserve_per_day": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": "woodshed",
+   "name": "Woodshed",
+   "desc": "Survivors split firewood here. Winter burns it fast.",
+   "start_level": 0,
+   "plot": "woodshed",
+   "unlock": {
+    "building": "palisade",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Woodpile",
+     "cost": {},
+     "hours": 0,
+     "bonus": {
+      "firewood_per_day": 1
+     }
+    },
+    {
+     "name": "Chopping Shed",
+     "cost": {
+      "wood": 10,
+      "scrap": 2
+     },
+     "hours": 4,
+     "bonus": {
+      "firewood_per_day": 4
+     }
+    },
+    {
+     "name": "Timber Yard",
+     "cost": {
+      "wood": 16,
+      "parts": 3,
+      "fuel": 1
+     },
+     "hours": 8,
+     "bonus": {
+      "firewood_per_day": 8,
+      "wood_per_day": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "workshop",
+   "name": "Workshop",
+   "desc": "Repair weapons, craft ammunition and salvage parts.",
+   "start_level": 0,
+   "plot": "workshop",
+   "unlock": {
+    "quest": "find_mechanic"
+   },
+   "levels": [
+    {
+     "name": "Rusted Toolbench",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Workshop",
+     "cost": {
+      "wood": 14,
+      "scrap": 16
+     },
+     "hours": 8,
+     "bonus": {
+      "repair": 1,
+      "parts_per_day": 1,
+      "craft_tier": 1
+     }
+    },
+    {
+     "name": "Machine Shop",
+     "cost": {
+      "wood": 10,
+      "scrap": 25,
+      "parts": 8,
+      "fuel": 2
+     },
+     "hours": 16,
+     "bonus": {
+      "repair": 2,
+      "parts_per_day": 2,
+      "craft_tier": 2,
+      "ammo_per_day": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "infirmary",
+   "name": "Infirmary",
+   "desc": "Injured survivors recover here instead of bleeding out.",
+   "start_level": 0,
+   "plot": "infirmary",
+   "unlock": {
+    "building": "workshop",
+    "level": 1
+   },
+   "levels": [
+    {
+     "name": "Cot in the Barn",
+     "cost": {},
+     "hours": 0,
+     "bonus": {
+      "heal_per_day": 10
+     }
+    },
+    {
+     "name": "Sick Room",
+     "cost": {
+      "wood": 10,
+      "cloth": 8,
+      "bandage": 2
+     },
+     "hours": 6,
+     "bonus": {
+      "heal_per_day": 30,
+      "morale": 3
+     }
+    },
+    {
+     "name": "Field Hospital",
+     "cost": {
+      "wood": 14,
+      "cloth": 12,
+      "medkit": 2,
+      "scrap": 6
+     },
+     "hours": 12,
+     "bonus": {
+      "heal_per_day": 60,
+      "morale": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "bunkhouse",
+   "name": "Bunkhouse",
+   "desc": "More beds means more survivors can call this place home.",
+   "start_level": 0,
+   "plot": "bunkhouse",
+   "unlock": {
+    "building": "farmhouse",
+    "level": 2
+   },
+   "levels": [
+    {
+     "name": "Empty Barn Loft",
+     "cost": {},
+     "hours": 0,
+     "bonus": {}
+    },
+    {
+     "name": "Bunkhouse",
+     "cost": {
+      "wood": 20,
+      "scrap": 10,
+      "cloth": 6
+     },
+     "hours": 10,
+     "bonus": {
+      "beds": 4,
+      "warmth": 1
+     }
+    },
+    {
+     "name": "Lodge",
+     "cost": {
+      "wood": 30,
+      "scrap": 24,
+      "cloth": 10
+     },
+     "hours": 16,
+     "bonus": {
+      "beds": 8,
+      "warmth": 2,
+      "morale": 6
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,396 @@
+{
+ "areas": [
+  {
+   "id": "chapel",
+   "name": "Old Chapel Hill",
+   "kind": "district",
+   "size": [
+    110,
+    110
+   ],
+   "seed": 6660,
+   "music": "town",
+   "night_music": "night",
+   "ground": "hill",
+   "travel_minutes": 75,
+   "danger": 1.7,
+   "requires": "market_visited",
+   "desc": "St. Bram's chapel, its cemetery and the rectory, above the fog line.",
+   "player_spawn": [
+    0,
+    46
+   ],
+   "arrive_at": [
+    0,
+    46
+   ],
+   "yields": {
+    "bandage": 1,
+    "cloth": 1,
+    "firewood": 3
+   },
+   "interactables": [
+    {
+     "type": "travel",
+     "pos": [
+      3,
+      50
+     ],
+     "label": "Road home"
+    },
+    {
+     "type": "rescue",
+     "survivor": "aldous",
+     "pos": [
+      0,
+      -22
+     ],
+     "label": "Father Aldous Crane (in the bell tower)"
+    },
+    {
+     "type": "rescue",
+     "survivor": "danny",
+     "pos": [
+      26,
+      10
+     ],
+     "label": "Danny Walsh (hiding in the house)"
+    },
+    {
+     "type": "nest",
+     "id": "chp_nest",
+     "pos": [
+      -22,
+      -4
+     ],
+     "hp": 550,
+     "spawn": {
+      "walker": 3,
+      "lurker": 1
+     },
+     "interval": 18
+    },
+    {
+     "type": "container",
+     "id": "chp_vestry",
+     "kind": "cabinet",
+     "pos": [
+      6,
+      -26
+     ],
+     "loot_table": "church",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "chp_pews",
+     "kind": "crate",
+     "pos": [
+      -5,
+      -16
+     ],
+     "loot_table": "church",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "chp_rectory1",
+     "kind": "fridge",
+     "pos": [
+      24,
+      6
+     ],
+     "loot_table": "kitchen",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "chp_rectory2",
+     "kind": "cabinet",
+     "pos": [
+      28,
+      8
+     ],
+     "loot_table": "pharmacy",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "chp_shed",
+     "kind": "woodpile",
+     "pos": [
+      30,
+      -10
+     ],
+     "loot_table": "woodpile",
+     "respawn_days": 2
+    },
+    {
+     "type": "container",
+     "id": "chp_hearse",
+     "kind": "car",
+     "pos": [
+      -6,
+      24
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "note",
+     "pos": [
+      -3,
+      28
+     ],
+     "text": "Nailed to the lych-gate:\n\n'I ring the bell at dusk so the lost can find their way. If you are living, come before dark. If you are not, God forgive me.'  - A.C."
+    }
+   ],
+   "props": [
+    {
+     "type": "road",
+     "from": [
+      0,
+      56
+     ],
+     "to": [
+      0,
+      0
+     ],
+     "width": 4,
+     "style": "dirt"
+    },
+    {
+     "type": "church",
+     "pos": [
+      0,
+      -22
+     ],
+     "rot": 0
+    },
+    {
+     "type": "house",
+     "pos": [
+      26,
+      8
+     ],
+     "rot": -90,
+     "size": [
+      10,
+      9
+     ],
+     "height": 6,
+     "wall": "#5a5a5e",
+     "roof": "#22262a",
+     "label": "RECTORY"
+    },
+    {
+     "type": "graves",
+     "pos": [
+      -22,
+      10
+     ],
+     "count": 24,
+     "rot": 0,
+     "spread": [
+      22,
+      16
+     ]
+    },
+    {
+     "type": "graves",
+     "pos": [
+      18,
+      -36
+     ],
+     "count": 12,
+     "rot": 5,
+     "spread": [
+      14,
+      8
+     ]
+    },
+    {
+     "type": "wall",
+     "from": [
+      -40,
+      26
+     ],
+     "to": [
+      -4,
+      26
+     ]
+    },
+    {
+     "type": "wall",
+     "from": [
+      4,
+      26
+     ],
+     "to": [
+      40,
+      26
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -4,
+      26
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      4,
+      26
+     ]
+    },
+    {
+     "type": "car",
+     "pos": [
+      -6,
+      24
+     ],
+     "rot": 60
+    },
+    {
+     "type": "bodies",
+     "pos": [
+      -20,
+      -2
+     ],
+     "count": 6
+    },
+    {
+     "type": "fire_barrel",
+     "pos": [
+      10,
+      30
+     ]
+    },
+    {
+     "type": "sign",
+     "pos": [
+      -6,
+      32
+     ],
+     "text": "ST. BRAM'S\nall souls welcome"
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Triangle",
+     "pos": [
+      3.5,
+      40
+     ],
+     "rot": 0
+    },
+    {
+     "type": "lot",
+     "pos": [
+      0,
+      -6
+     ],
+     "size": [
+      3,
+      12
+     ],
+     "surface": "concrete"
+    },
+    {
+     "type": "lot",
+     "pos": [
+      11.5,
+      8
+     ],
+     "size": [
+      19,
+      1.6
+     ],
+     "surface": "concrete"
+    }
+   ],
+   "scatter": [
+    {
+     "type": "dead_tree",
+     "count": 30,
+     "min_r": 20,
+     "max_r": 60,
+     "avoid_road": true
+    },
+    {
+     "type": "pine",
+     "count": 70,
+     "min_r": 40,
+     "max_r": 80
+    },
+    {
+     "type": "rock",
+     "count": 30,
+     "min_r": 25,
+     "max_r": 75
+    },
+    {
+     "type": "bush",
+     "count": 30,
+     "min_r": 25,
+     "max_r": 75,
+     "avoid_road": true
+    },
+    {
+     "type": "grass",
+     "count": 1,
+     "density": 0.7
+    }
+   ],
+   "spawns": [
+    {
+     "enemy": "walker",
+     "count": 14,
+     "pos": [
+      0,
+      0
+     ],
+     "radius": 35
+    },
+    {
+     "enemy": "lurker",
+     "count": 4,
+     "pos": [
+      -20,
+      10
+     ],
+     "radius": 12
+    },
+    {
+     "enemy": "brute",
+     "count": 1,
+     "pos": [
+      -22,
+      -4
+     ],
+     "radius": 4
+    },
+    {
+     "enemy": "runner",
+     "count": 3,
+     "pos": [
+      10,
+      -20
+     ],
+     "radius": 10
+    }
+   ],
+   "night_spawns": {
+    "interval": 6,
+    "max_alive": 36,
+    "types": {
+     "walker": 4,
+     "runner": 3,
+     "lurker": 3,
+     "brute": 0.3
+    }
+   }
+  }
+ ]
+}

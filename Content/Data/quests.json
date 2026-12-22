@@ -1,0 +1,169 @@
+{
+ "quests": [
+  {
+   "id": "first_walls",
+   "title": "A Ring of Timber",
+   "auto_start": true,
+   "desc": "The farmhouse stands open to the fields. Gather wood and cloth, then raise a wall before the dead find us.",
+   "objectives": [
+    {
+     "type": "build",
+     "building": "palisade",
+     "level": 1,
+     "text": "Build the Timber Wall"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "scrap": 6,
+     "canned_beans": 3
+    },
+    "start": [
+     "find_mechanic",
+     "winter_stores"
+    ]
+   }
+  },
+  {
+   "id": "find_mechanic",
+   "title": "Smoke on Route 9",
+   "desc": "With the wall up, the homestead can hold. Someone has been signalling from the Route 9 garage with a mirror. Find them.",
+   "objectives": [
+    {
+     "type": "recruit",
+     "survivor": "jonah",
+     "text": "Rescue the survivor at the Route 9 garage"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "parts": 3
+    },
+    "start": [
+     "reclaim_outskirts"
+    ]
+   }
+  },
+  {
+   "id": "reclaim_outskirts",
+   "title": "Reclaim the Outskirts",
+   "desc": "Jonah says the dead on Route 9 keep coming from one place: a nest, a heap of bodies and rot where they gather and more of them rise. Burn it and Route 9 is reclaimed: far fewer of the dead there, and each dawn it sends supplies home.",
+   "objectives": [
+    {
+     "type": "reclaim",
+     "area": "outskirts",
+     "text": "Burn the nest on Route 9"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "scrap": 10,
+     "fuel": 1
+    },
+    "start": [
+     "take_back_wrenfield",
+     "market_day"
+    ]
+   }
+  },
+  {
+   "id": "market_day",
+   "title": "Market Day",
+   "desc": "Mill Street's shops still hold seeds and medicine. Someone was seen on the hardware store roof.",
+   "objectives": [
+    {
+     "type": "visit",
+     "area": "market",
+     "text": "Travel to Mill Street Market"
+    },
+    {
+     "type": "recruit",
+     "survivor": "wren",
+     "text": "Find the survivor on the hardware store roof"
+    },
+    {
+     "type": "reclaim",
+     "area": "market",
+     "text": "Burn the nests on Mill Street"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "seeds": 6
+    },
+    "start": [
+     "chapel_bell"
+    ]
+   }
+  },
+  {
+   "id": "chapel_bell",
+   "title": "The Bell at Chapel Hill",
+   "desc": "Every dusk the chapel bell rings. Someone is still alive up there.",
+   "objectives": [
+    {
+     "type": "recruit",
+     "survivor": "aldous",
+     "text": "Reach whoever rings the chapel bell"
+    },
+    {
+     "type": "reclaim",
+     "area": "chapel",
+     "text": "Cleanse Chapel Hill"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "medkit": 2,
+     "antibiotics": 1
+    }
+   }
+  },
+  {
+   "id": "winter_stores",
+   "title": "Before the Snow",
+   "desc": "Winter will freeze the garden and triple the firewood we burn. Lay in preserved food and split wood before the first snow.",
+   "objectives": [
+    {
+     "type": "stash_tag",
+     "tag": "preserved",
+     "count": 25,
+     "text": "Store preserved food"
+    },
+    {
+     "type": "stash_item",
+     "item": "firewood",
+     "count": 40,
+     "text": "Stack firewood"
+    },
+    {
+     "type": "build",
+     "building": "smokehouse",
+     "level": 1,
+     "text": "Build a Smoke Shed"
+    }
+   ],
+   "rewards": {
+    "items": {
+     "whiskey": 2,
+     "cloth": 6
+    }
+   }
+  },
+  {
+   "id": "take_back_wrenfield",
+   "title": "Take Back Wrenfield",
+   "main": true,
+   "desc": "Route 9 is ours again. Every district of Wrenfield has a nest like it. Burn them all, one district at a time, and the town is ours.",
+   "objectives": [
+    {
+     "type": "reclaim_all",
+     "text": "Reclaim every district of Wrenfield"
+    }
+   ],
+   "rewards": {
+    "victory": true
+   }
+  }
+ ]
+}

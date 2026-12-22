@@ -1,0 +1,12 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+Packaged/
+raw_assets/
+*.sln
+*.code-workspace
+Makefile
+.vscode/
+.idea/

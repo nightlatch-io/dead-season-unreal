@@ -1,0 +1,21 @@
+{
+  "seasons": [
+    {"id": "autumn", "name": "Autumn", "days": 6, "temperature": 9, "dawn": 6.5, "dusk": 19.0,
+     "hunger_mult": 1.0, "thirst_mult": 1.0, "fatigue_mult": 1.0, "cold_per_hour": 2.0, "garden_mult": 0.7, "firewood_per_survivor": 0.5,
+     "night_horde_mult": 1.0, "snow": 0.0, "foliage": "#8a6a3a", "leaf_density": 0.75, "fog": 0.03,
+     "weather": {"clear": 4, "overcast": 4, "rain": 3, "fog": 3}, "desc": "Harvest what you can. The cold is coming."},
+    {"id": "winter", "name": "Winter", "days": 6, "temperature": -9, "dawn": 7.5, "dusk": 16.5,
+     "hunger_mult": 1.35, "thirst_mult": 0.85, "fatigue_mult": 1.25, "cold_per_hour": 9.0, "garden_mult": 0.0, "firewood_per_survivor": 2.0,
+     "night_horde_mult": 1.4, "snow": 1.0, "foliage": "#6a6458", "leaf_density": 0.0, "fog": 0.05, "move_mult": 0.88,
+     "weather": {"clear": 2, "overcast": 3, "snow": 6, "blizzard": 2}, "desc": "The killing season. Long nights, frozen stores, hungry dead."},
+    {"id": "spring", "name": "Spring", "days": 6, "temperature": 12, "dawn": 6.0, "dusk": 19.5,
+     "hunger_mult": 1.0, "thirst_mult": 1.0, "fatigue_mult": 1.0, "cold_per_hour": 1.0, "garden_mult": 1.0, "firewood_per_survivor": 0.4,
+     "night_horde_mult": 0.9, "snow": 0.0, "foliage": "#5a7a2a", "leaf_density": 0.7, "fog": 0.035,
+     "weather": {"clear": 4, "overcast": 3, "rain": 5, "fog": 2}, "desc": "Thaw and mud. The dead come up out of the melt."},
+    {"id": "summer", "name": "Summer", "days": 6, "temperature": 26, "dawn": 5.0, "dusk": 21.0,
+     "hunger_mult": 0.95, "thirst_mult": 1.45, "fatigue_mult": 1.1, "cold_per_hour": 0.0, "garden_mult": 1.35, "firewood_per_survivor": 0.1,
+     "night_horde_mult": 0.8, "snow": 0.0, "foliage": "#46682a", "leaf_density": 1.0, "fog": 0.015,
+     "weather": {"clear": 7, "overcast": 2, "rain": 2}, "desc": "Long days, short nights. Store everything you can."}
+  ],
+  "calendar": {"start_season": "autumn", "start_day": 1, "start_hour": 8.0, "minutes_per_real_second": 2.0}
+}

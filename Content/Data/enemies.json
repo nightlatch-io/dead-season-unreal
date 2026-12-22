@@ -1,0 +1,16 @@
+{
+  "behaviors": [
+    {"id": "shamble", "desc": "Wanders, investigates noise, chases what it sees.", "wander_radius": 8, "investigate": true, "give_up_time": 8},
+    {"id": "sprinter", "desc": "Fast chaser that lunges when close.", "wander_radius": 12, "investigate": true, "give_up_time": 14, "lunge": true, "lunge_range": 4.0, "lunge_speed": 9.0, "lunge_cooldown": 3.0},
+    {"id": "bloater", "desc": "Slow, swollen. Bursts in a cloud of rot when killed.", "wander_radius": 4, "investigate": true, "give_up_time": 6, "explode_on_death": true, "explode_radius": 3.5, "explode_damage": 30},
+    {"id": "brute", "desc": "Heavy hitter that charges and knocks survivors down.", "wander_radius": 6, "investigate": true, "give_up_time": 10, "charge": true, "charge_range": 7.0, "charge_speed": 8.0, "charge_cooldown": 5.0},
+    {"id": "lurker", "desc": "Stands motionless in the dark until something comes close.", "wander_radius": 0, "investigate": false, "give_up_time": 6, "ambush_range": 5.0}
+  ],
+  "enemies": [
+    {"id": "walker", "name": "Walker", "behavior": "shamble", "hp": 60, "speed": 1.7, "damage": 10, "attack_rate": 0.8, "attack_range": 1.3, "sight": 13, "hearing": 1.0, "scale": 1.0, "colors": {"skin": "#7c8a6a", "cloth": "#4a4038"}, "night_speed_mult": 1.35, "loot_table": "zombie_pockets", "loot_chance": 0.25},
+    {"id": "runner", "name": "Runner", "behavior": "sprinter", "hp": 45, "speed": 3.6, "damage": 8, "attack_rate": 1.3, "attack_range": 1.2, "sight": 18, "hearing": 1.3, "scale": 0.95, "colors": {"skin": "#8a8a70", "cloth": "#3a4a5a"}, "night_speed_mult": 1.25, "loot_table": "zombie_pockets", "loot_chance": 0.2},
+    {"id": "bloater", "name": "Bloater", "behavior": "bloater", "hp": 90, "speed": 1.1, "damage": 14, "attack_rate": 0.6, "attack_range": 1.5, "sight": 10, "hearing": 0.8, "scale": 1.35, "colors": {"skin": "#8a9a5a", "cloth": "#5a5040"}, "night_speed_mult": 1.2},
+    {"id": "brute", "name": "Brute", "behavior": "brute", "hp": 260, "speed": 1.9, "damage": 28, "attack_rate": 0.55, "attack_range": 1.8, "sight": 15, "hearing": 1.0, "scale": 1.55, "colors": {"skin": "#6a7060", "cloth": "#2a2a2a"}, "night_speed_mult": 1.3, "loot_table": "brute_drop", "loot_chance": 1.0},
+    {"id": "lurker", "name": "Lurker", "behavior": "lurker", "hp": 70, "speed": 3.0, "damage": 16, "attack_rate": 1.0, "attack_range": 1.3, "sight": 6, "hearing": 0.5, "scale": 1.05, "colors": {"skin": "#5a6058", "cloth": "#1a1a1a"}, "night_speed_mult": 1.4}
+  ]
+}

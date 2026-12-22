@@ -1,0 +1,792 @@
+{
+ "areas": [
+  {
+   "id": "market",
+   "name": "Mill Street Market",
+   "kind": "district",
+   "size": [
+    120,
+    120
+   ],
+   "seed": 1314,
+   "music": "town",
+   "night_music": "night",
+   "ground": "town",
+   "travel_minutes": 60,
+   "danger": 1.4,
+   "requires": "outskirts_visited",
+   "desc": "Wrenfield's heart: the general store, Holloway's Pharmacy, Ashby Hardware.",
+   "player_spawn": [
+    -50,
+    0
+   ],
+   "arrive_at": [
+    -50,
+    0
+   ],
+   "yields": {
+    "cloth": 2,
+    "scrap": 2,
+    "canned_beans": 1
+   },
+   "interactables": [
+    {
+     "type": "travel",
+     "pos": [
+      -54,
+      4
+     ],
+     "label": "Road home"
+    },
+    {
+     "type": "rescue",
+     "survivor": "wren",
+     "pos": [
+      36,
+      16
+     ],
+     "label": "Wren Ashby (hiding in the hardware store)"
+    },
+    {
+     "type": "rescue",
+     "survivor": "karen",
+     "pos": [
+      -14,
+      -14.5
+     ],
+     "label": "Karen Brooks (locked in the pharmacy)"
+    },
+    {
+     "type": "nest",
+     "id": "mkt_nest1",
+     "pos": [
+      12.5,
+      -27
+     ],
+     "hp": 450,
+     "spawn": {
+      "walker": 3,
+      "bloater": 1
+     },
+     "interval": 20
+    },
+    {
+     "type": "nest",
+     "id": "mkt_nest2",
+     "pos": [
+      34,
+      -4
+     ],
+     "hp": 450,
+     "spawn": {
+      "walker": 2,
+      "runner": 2
+     },
+     "interval": 20
+    },
+    {
+     "type": "container",
+     "id": "mkt_general1",
+     "kind": "cabinet",
+     "pos": [
+      -16,
+      -9.5
+     ],
+     "loot_table": "shop",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "mkt_general2",
+     "kind": "cabinet",
+     "pos": [
+      -12,
+      -11.5
+     ],
+     "loot_table": "shop",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "mkt_general3",
+     "kind": "fridge",
+     "pos": [
+      -20,
+      -11.5
+     ],
+     "loot_table": "kitchen",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "mkt_pharm1",
+     "kind": "cabinet",
+     "pos": [
+      14,
+      -11.5
+     ],
+     "loot_table": "pharmacy",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "mkt_pharm2",
+     "kind": "cabinet",
+     "pos": [
+      18,
+      -9.5
+     ],
+     "loot_table": "pharmacy",
+     "respawn_days": 5
+    },
+    {
+     "type": "container",
+     "id": "mkt_hw1",
+     "kind": "crate",
+     "pos": [
+      32,
+      12
+     ],
+     "loot_table": "hardware",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "mkt_hw2",
+     "kind": "crate",
+     "pos": [
+      40,
+      12
+     ],
+     "loot_table": "hardware",
+     "respawn_days": 4
+    },
+    {
+     "type": "container",
+     "id": "mkt_pawn",
+     "kind": "safe",
+     "pos": [
+      -16,
+      11.5
+     ],
+     "loot_table": "gunsafe",
+     "respawn_days": 0
+    },
+    {
+     "type": "container",
+     "id": "mkt_car1",
+     "kind": "car",
+     "pos": [
+      -30,
+      3.6
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "container",
+     "id": "mkt_car2",
+     "kind": "car",
+     "pos": [
+      6,
+      2
+     ],
+     "loot_table": "car",
+     "respawn_days": 6
+    },
+    {
+     "type": "note",
+     "pos": [
+      -30,
+      -8
+     ],
+     "text": "Chalk on the bank's steps:\n\n'MILL ST IS LOST. THEY NEST IN THE BAKERY AND THE BANDSTAND. WREN - STAY ON THE ROOF.'"
+    }
+   ],
+   "props": [
+    {
+     "type": "road",
+     "from": [
+      -60,
+      0
+     ],
+     "to": [
+      60,
+      0
+     ],
+     "width": 10,
+     "sidewalk": 3.5,
+     "style": "asphalt"
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      -60
+     ],
+     "to": [
+      0,
+      60
+     ],
+     "width": 8,
+     "sidewalk": 3,
+     "style": "asphalt"
+    },
+    {
+     "type": "plaza",
+     "pos": [
+      18,
+      20
+     ],
+     "size": [
+      18,
+      20
+     ]
+    },
+    {
+     "type": "shop",
+     "pos": [
+      -16,
+      -13.5
+     ],
+     "rot": 0,
+     "size": [
+      14,
+      9
+     ],
+     "height": 6,
+     "wall": "#6a5040",
+     "roof": "#2a2420",
+     "label": "GENERAL STORE"
+    },
+    {
+     "type": "shop",
+     "pos": [
+      16,
+      -13.5
+     ],
+     "rot": 0,
+     "size": [
+      12,
+      9
+     ],
+     "height": 6,
+     "wall": "#7a7468",
+     "roof": "#2a3030",
+     "label": "HOLLOWAY'S PHARMACY"
+    },
+    {
+     "type": "shop",
+     "pos": [
+      36,
+      14
+     ],
+     "rot": 180,
+     "size": [
+      16,
+      10
+     ],
+     "height": 7,
+     "wall": "#5a3a2a",
+     "roof": "#2a2422",
+     "label": "ASHBY HARDWARE"
+    },
+    {
+     "type": "shop",
+     "pos": [
+      -16,
+      13.5
+     ],
+     "rot": 180,
+     "size": [
+      12,
+      9
+     ],
+     "height": 6,
+     "wall": "#4a4a52",
+     "roof": "#22222a",
+     "label": "PAWN & LOAN"
+    },
+    {
+     "type": "shop",
+     "pos": [
+      12.5,
+      -32
+     ],
+     "rot": -90,
+     "size": [
+      12,
+      10
+     ],
+     "height": 6,
+     "wall": "#7a5a3a",
+     "roof": "#3a2a1a",
+     "label": "MILL ST BAKERY",
+     "ruined": true
+    },
+    {
+     "type": "shop",
+     "pos": [
+      -36,
+      -14
+     ],
+     "rot": 0,
+     "size": [
+      12,
+      10
+     ],
+     "height": 8,
+     "wall": "#7a7a70",
+     "roof": "#3a3a3a",
+     "label": "FIRST WRENFIELD BANK"
+    },
+    {
+     "type": "house",
+     "pos": [
+      -36,
+      20
+     ],
+     "rot": 180,
+     "size": [
+      10,
+      9
+     ],
+     "height": 6,
+     "wall": "#5a4a4a",
+     "roof": "#2a1a1a",
+     "boarded": true
+    },
+    {
+     "type": "house",
+     "pos": [
+      40,
+      36
+     ],
+     "rot": 180,
+     "size": [
+      10,
+      9
+     ],
+     "height": 6,
+     "wall": "#4a5a4a",
+     "roof": "#1a2a1a",
+     "ruined": true
+    },
+    {
+     "type": "house",
+     "pos": [
+      38,
+      -20
+     ],
+     "rot": 0,
+     "size": [
+      10,
+      9
+     ],
+     "height": 6,
+     "wall": "#6a5a4a",
+     "roof": "#2a1a1a"
+    },
+    {
+     "type": "bandstand",
+     "pos": [
+      18,
+      20
+     ]
+    },
+    {
+     "type": "car",
+     "pos": [
+      -30,
+      3.6
+     ],
+     "rot": 90
+    },
+    {
+     "type": "car",
+     "pos": [
+      6,
+      2
+     ],
+     "rot": 30,
+     "wrecked": true
+    },
+    {
+     "type": "car",
+     "pos": [
+      -8,
+      -3
+     ],
+     "rot": 100,
+     "wrecked": true
+    },
+    {
+     "type": "car",
+     "pos": [
+      30,
+      -3.6
+     ],
+     "rot": 270
+    },
+    {
+     "type": "barricade",
+     "pos": [
+      46,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "barricade",
+     "pos": [
+      0,
+      46
+     ],
+     "rot": 0
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -12,
+      -7.6
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      12,
+      -7.6
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -12,
+      7.6
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      24,
+      7.6
+     ]
+    },
+    {
+     "type": "bodies",
+     "pos": [
+      14,
+      16
+     ],
+     "count": 8
+    },
+    {
+     "type": "bodies",
+     "pos": [
+      26,
+      -8
+     ],
+     "count": 5
+    },
+    {
+     "type": "fire_barrel",
+     "pos": [
+      -44,
+      6
+     ]
+    },
+    {
+     "type": "sign",
+     "pos": [
+      -46,
+      -6
+     ],
+     "text": "MILL STREET\nEst. 1871"
+    },
+    {
+     "type": "street_sign",
+     "model": "TrafficLight",
+     "pos": [
+      5.8,
+      7.4
+     ],
+     "rot": 45
+    },
+    {
+     "type": "street_sign",
+     "model": "TrafficLight",
+     "pos": [
+      -5.8,
+      -7.4
+     ],
+     "rot": 225
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Stop",
+     "pos": [
+      -5.6,
+      10
+     ],
+     "rot": 180
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_Stop",
+     "pos": [
+      5.6,
+      -10
+     ],
+     "rot": 0
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_NoParking",
+     "pos": [
+      -26,
+      -7.6
+     ],
+     "rot": 90
+    },
+    {
+     "type": "street_sign",
+     "model": "Sign_NoParking",
+     "pos": [
+      28,
+      7.6
+     ],
+     "rot": 270
+    },
+    {
+     "type": "zkit",
+     "model": "fire_hydrant",
+     "pos": [
+      -10,
+      7.2
+     ],
+     "col": [
+      0.5,
+      0.8,
+      0.4
+     ],
+     "radius": 0.6
+    },
+    {
+     "type": "zkit",
+     "model": "fire_hydrant",
+     "pos": [
+      11,
+      -7.2
+     ],
+     "col": [
+      0.5,
+      0.8,
+      0.4
+     ],
+     "radius": 0.6
+    },
+    {
+     "type": "zkit",
+     "model": "traffic_barrier_1",
+     "pos": [
+      -48,
+      -1
+     ],
+     "rot": 90,
+     "col": [
+      1.5,
+      1.1,
+      0.8
+     ],
+     "radius": 1.2
+    },
+    {
+     "type": "zkit",
+     "model": "traffic_barrier_2",
+     "pos": [
+      -48,
+      2.5
+     ],
+     "rot": 80,
+     "col": [
+      1.5,
+      0.8,
+      0.8
+     ],
+     "radius": 1.2
+    },
+    {
+     "type": "zkit",
+     "model": "plastic_barrier",
+     "pos": [
+      46,
+      1
+     ],
+     "rot": 95,
+     "col": [
+      1.0,
+      0.6,
+      0.3
+     ],
+     "radius": 0.8
+    },
+    {
+     "type": "zkit",
+     "model": "couch",
+     "pos": [
+      -31,
+      28
+     ],
+     "rot": 160,
+     "col": [
+      3.0,
+      1.2,
+      1.2
+     ],
+     "radius": 1.6
+    },
+    {
+     "type": "zkit",
+     "model": "wheels_stack",
+     "pos": [
+      -28,
+      12
+     ],
+     "col": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "radius": 0.6
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -30,
+      -7.6
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      30,
+      7.6
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      5.5,
+      -24
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -5.5,
+      24
+     ]
+    },
+    {
+     "type": "lot",
+     "pos": [
+      -36,
+      -8.5
+     ],
+     "size": [
+      12,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "type": "lot",
+     "pos": [
+      -46,
+      14
+     ],
+     "size": [
+      12,
+      10
+     ],
+     "rot": 180,
+     "stalls": 4
+    }
+   ],
+   "scatter": [
+    {
+     "type": "tree",
+     "count": 30,
+     "min_r": 52,
+     "max_r": 85
+    },
+    {
+     "type": "debris",
+     "count": 90,
+     "min_r": 0,
+     "max_r": 50
+    },
+    {
+     "type": "bush",
+     "count": 25,
+     "min_r": 30,
+     "max_r": 80,
+     "avoid_road": true
+    },
+    {
+     "type": "grass",
+     "count": 1,
+     "density": 0.35
+    }
+   ],
+   "spawns": [
+    {
+     "enemy": "walker",
+     "count": 16,
+     "pos": [
+      0,
+      0
+     ],
+     "radius": 40
+    },
+    {
+     "enemy": "runner",
+     "count": 4,
+     "pos": [
+      10,
+      -10
+     ],
+     "radius": 20
+    },
+    {
+     "enemy": "bloater",
+     "count": 3,
+     "pos": [
+      0,
+      -24
+     ],
+     "radius": 10
+    },
+    {
+     "enemy": "brute",
+     "count": 1,
+     "pos": [
+      30,
+      -4
+     ],
+     "radius": 4
+    }
+   ],
+   "night_spawns": {
+    "interval": 7,
+    "max_alive": 34,
+    "types": {
+     "walker": 5,
+     "runner": 4,
+     "bloater": 1,
+     "brute": 0.3
+    }
+   }
+  }
+ ]
+}

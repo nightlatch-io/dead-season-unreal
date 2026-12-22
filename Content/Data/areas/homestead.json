@@ -1,0 +1,441 @@
+{
+ "areas": [
+  {
+   "id": "homestead",
+   "name": "Ashby Hollow Homestead",
+   "kind": "homestead",
+   "size": [
+    110,
+    110
+   ],
+   "seed": 77,
+   "music": "homestead",
+   "night_music": "night",
+   "ground": "farmland",
+   "travel_minutes": 0,
+   "desc": "A drafty farmhouse on the edge of Wrenfield. Home, if we can hold it.",
+   "player_spawn": [
+    0,
+    6
+   ],
+   "arrive_at": [
+    0,
+    20
+   ],
+   "palisade": {
+    "center": [
+     0,
+     2
+    ],
+    "points": [[-24.3, 19.9], [-13, 30], [13, 30], [28.5, 22], [28.5, -12], [23, -26.5], [-12, -29], [-27, -24], [-22.4, 6.5]],
+    "gate": [
+     0,
+     30
+    ],
+    "gate_width": 7
+   },
+   "plots": [
+    {
+     "building": "farmhouse",
+     "pos": [
+      0,
+      -8
+     ],
+     "rot": 0
+    },
+    {
+     "building": "well",
+     "pos": [
+      8,
+      3
+     ],
+     "rot": 0
+    },
+    {
+     "building": "garden",
+     "pos": [
+      -13,
+      5
+     ],
+     "rot": 0
+    },
+    {
+     "building": "smokehouse",
+     "pos": [
+      15,
+      -9
+     ],
+     "rot": -20
+    },
+    {
+     "building": "woodshed",
+     "pos": [
+      -14,
+      -11
+     ],
+     "rot": 15
+    },
+    {
+     "building": "workshop",
+     "pos": [
+      17,
+      6
+     ],
+     "rot": -90
+    },
+    {
+     "building": "infirmary",
+     "pos": [
+      -9,
+      16
+     ],
+     "rot": 180
+    },
+    {
+     "building": "bunkhouse",
+     "pos": [
+      9,
+      -20
+     ],
+     "rot": 0
+    },
+    {
+     "building": "watchtower",
+     "pos": [
+      -19,
+      -19
+     ],
+     "rot": 45
+    }
+   ],
+   "interactables": [
+    {
+     "type": "plan_table",
+     "pos": [
+      3,
+      -2.5
+     ],
+     "label": "Planning Table"
+    },
+    {
+     "type": "stash",
+     "pos": [
+      -3,
+      -2.5
+     ],
+     "label": "Homestead Stash"
+    },
+    {
+     "type": "bed",
+     "pos": [
+      -5.5,
+      -8
+     ],
+     "label": "Sleep until dawn"
+    },
+    {
+     "type": "travel",
+     "pos": [
+      4,
+      23
+     ],
+     "label": "Road to Wrenfield"
+    },
+    {
+     "type": "container",
+     "id": "hs_shed",
+     "kind": "crate",
+     "pos": [
+      -16,
+      -6
+     ],
+     "loot_table": "garage",
+     "respawn_days": 0
+    },
+    {
+     "type": "container",
+     "id": "hs_woodpile",
+     "kind": "woodpile",
+     "pos": [
+      -30,
+      -30
+     ],
+     "loot_table": "woodpile",
+     "respawn_days": 2
+    },
+    {
+     "type": "container",
+     "id": "hs_orchard",
+     "kind": "crate",
+     "pos": [
+      32,
+      28
+     ],
+     "loot_table": "kitchen",
+     "respawn_days": 4
+    },
+    {
+     "type": "note",
+     "pos": [
+      1,
+      -2.2
+     ],
+     "text": "A note on the kitchen table, in Ruth Ashby's handwriting:\n\n'Will, the radio says the dead slow down in the cold, but they don't stop. Before the first snow we need the wood split and the pantry full. Get everyone inside before dark, every night. I'm going to my sister's in Wrenfield. Back by Sunday. R.'"
+    }
+   ],
+   "props": [
+    {
+     "type": "road",
+     "from": [
+      0,
+      24
+     ],
+     "to": [
+      0,
+      60
+     ],
+     "width": 4,
+     "shoulder": 1.0
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      0,
+      24
+     ],
+     "width": 3,
+     "style": "dirt"
+    },
+    {
+     "type": "barn",
+     "pos": [
+      -30,
+      12
+     ],
+     "rot": 80,
+     "size": [
+      10,
+      14
+     ]
+    },
+    {
+     "type": "fence",
+     "from": [
+      -50,
+      34
+     ],
+     "to": [
+      -8,
+      34
+     ]
+    },
+    {
+     "type": "fence",
+     "from": [
+      8,
+      34
+     ],
+     "to": [
+      50,
+      34
+     ]
+    },
+    {
+     "type": "graves",
+     "pos": [
+      24,
+      -30
+     ],
+     "count": 5,
+     "rot": 10
+    },
+    {
+     "type": "scarecrow",
+     "pos": [
+      -33,
+      -9
+     ]
+    },
+    {
+     "type": "hay",
+     "pos": [
+      -26,
+      3
+     ]
+    },
+    {
+     "type": "hay",
+     "pos": [
+      -27,
+      5.5
+     ]
+    },
+    {
+     "type": "fire_barrel",
+     "pos": [
+      2.5,
+      9
+     ]
+    },
+    {
+     "type": "lamp",
+     "pos": [
+      -2.5,
+      20
+     ]
+    },
+    {
+     "type": "crops",
+     "pos": [
+      -34,
+      -10
+     ],
+     "size": [
+      14,
+      10
+     ]
+    },
+    {
+     "type": "crops",
+     "pos": [
+      36,
+      6
+     ],
+     "size": [
+      12,
+      16
+     ]
+    },
+    {
+     "type": "car",
+     "pos": [
+      -4,
+      40
+     ],
+     "rot": 15,
+     "wrecked": true
+    },
+    {
+     "type": "sign",
+     "pos": [
+      5.5,
+      33
+     ],
+     "text": "ASHBY HOLLOW\nfresh eggs - honey"
+    },
+    {
+     "type": "farm",
+     "model": "Silo",
+     "pos": [
+      -38,
+      22
+     ],
+     "radius": 1.8
+    },
+    {
+     "type": "farm",
+     "model": "Well",
+     "pos": [
+      -21,
+      -3
+     ],
+     "rot": 30,
+     "radius": 0.8
+    },
+    {
+     "type": "farm",
+     "model": "WaterTower",
+     "pos": [
+      25,
+      19
+     ],
+     "radius": 1.3
+    },
+    {
+     "type": "farm",
+     "model": "Windmill",
+     "pos": [
+      30,
+      -22
+     ],
+     "rot": 200,
+     "radius": 1.2
+    },
+    {
+     "type": "farm",
+     "model": "ChickenCoop",
+     "pos": [
+      -22,
+      -18
+     ],
+     "rot": 120,
+     "radius": 1.2
+    },
+    {
+     "type": "car",
+     "pos": [
+      -34,
+      -2
+     ],
+     "rot": 40,
+     "model": "vehicle_truck"
+    },
+    {"type": "decor", "scene": "res://assets/models/ph/barrel_03/barrel_03.gltf", "pos": [-17.5, -4.8], "rot": 20},
+    {"type": "decor", "scene": "res://assets/models/ph/wooden_crate_02/wooden_crate_02.gltf", "pos": [-14.6, -4.6], "rot": -12},
+    {"type": "decor", "scene": "res://assets/models/ph/tree_stump_01/tree_stump_01.gltf", "pos": [-31.5, -28], "rot": 60},
+    {"type": "decor", "scene": "res://assets/models/ph/old_tyre/old_tyre.gltf", "pos": [4.2, 10.2], "rot": 35},
+    {"type": "decor", "scene": "res://assets/models/ph/wooden_bucket_01/wooden_bucket_01.gltf", "pos": [-19.6, -2.0], "rot": 0},
+    {"type": "decor", "scene": "res://assets/models/ph/compost_bags/compost_bags.gltf", "pos": [-20.5, 1.5], "rot": 75},
+    {"type": "decor", "scene": "res://assets/models/ph/metal_jerrycan/metal_jerrycan.gltf", "pos": [-31.5, -3.8], "rot": 140},
+    {"type": "decor", "scene": "res://assets/models/ph/watering_can_metal_01/watering_can_metal_01.gltf", "pos": [-26.4, -4.6], "rot": -40}
+   ],
+   "scatter": [
+    {
+     "type": "tree",
+     "count": 70,
+     "min_r": 34,
+     "max_r": 70
+    },
+    {
+     "type": "pine",
+     "count": 50,
+     "min_r": 40,
+     "max_r": 75
+    },
+    {
+     "type": "rock",
+     "count": 25,
+     "min_r": 30,
+     "max_r": 70
+    },
+    {
+     "type": "bush",
+     "count": 40,
+     "min_r": 29,
+     "max_r": 70
+    },
+    {
+     "type": "grass",
+     "count": 1,
+     "density": 1.0
+    }
+   ],
+   "spawns": [],
+   "night_raid": {
+    "radius": 44,
+    "base": 6,
+    "per_day": 1.2,
+    "types": {
+     "walker": 8,
+     "runner": 2,
+     "bloater": 1,
+     "brute": 0.3
+    }
+   }
+  }
+ ]
+}

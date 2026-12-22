@@ -1,0 +1,226 @@
+[
+ {
+  "version": "0.3.17",
+  "build": 24,
+  "notes": [
+   "Fixed: after Quit to Title from the pause menu, the controller couldn't select anything on the title screen"
+  ]
+ },
+ {
+  "version": "0.3.16",
+  "build": 23,
+  "notes": [
+   "Fixed: after Quit to Title from the pause menu, the controller couldn't select anything on the title screen"
+  ]
+ },
+ {
+  "version": "0.3.16",
+  "build": 22,
+  "notes": [
+   "Fixed: after Quit to Title from the pause menu, the controller couldn't select anything on the title screen"
+  ]
+ },
+ {
+  "version": "0.3.16",
+  "build": 21,
+  "notes": [
+   "Fixed: after Quit to Title from the pause menu, the controller couldn't select anything on the title screen"
+  ]
+ },
+ {
+  "version": "0.3.15",
+  "build": 20,
+  "notes": [
+   "Homestead is a safe zone: only announced hordes threaten the wall, the dead can't hit through it, the gate shuts at night",
+   "Repair damaged wall sections where they are, with wood you carry",
+   "Buildings unlock as you progress; craft bigger backpacks at the workshop",
+   "Rescued survivors join your party; hold to burn nests",
+   "Clock keeps running in menus; graphics settings wait for Apply; brass scroll bars; better controller navigation",
+   "Eat, drink or use items straight from containers",
+   "Building icons on the minimap and names on the map; damaged wall shown in red",
+   "Trees don't vanish while you chop; barn keeps its walls when the roof fades",
+   "Removed the grain pattern; new faster Balanced graphics default; new ground textures and props"
+  ]
+ },
+ {
+  "version": "0.3.14",
+  "build": 19,
+  "notes": [
+   "Give food, water, medicine, ammo and weapons to other survivors, and manage their gear from the Survivors tab in your backpack",
+   "Planning table: pick a job from a pop-out list, and the cursor stays where you were",
+   "Survivors stop following you once you give them a job at home",
+   "The wall is solid everywhere, uses the barn as part of the perimeter, and can be repaired right at the wall",
+   "Tall tree tops fade when they cover you",
+   "Quests come in order, and nests only appear once the story explains them"
+  ]
+ },
+ {
+  "version": "0.3.13",
+  "build": 18,
+  "notes": [
+   "Stash: a how-many box with split stack, and the controller reaches Take all and Store all",
+   "Units option: US (default) or metric",
+   "Planner: every building shows what it gives you",
+   "Controller focus checked in every menu"
+  ]
+ },
+ {
+  "version": "0.3.12",
+  "build": 17,
+  "notes": [
+   "Loot containers, the planning table, stash, bed and notes are solid",
+   "The barn can be walked into",
+   "Fading reworked: only what actually covers your character fades, and the rest of the world stays put",
+   "Stash: counts are exact when moving items either way, Take all and Store all buttons, controller works after Store everything"
+  ]
+ },
+ {
+  "version": "0.3.11",
+  "build": 16,
+  "notes": [
+   "The farm sign and road cart are solid now",
+   "Enough wood and cloth at the start to build the wall right away; the timber wall goes up in 4 hours"
+  ]
+ },
+ {
+  "version": "0.3.10",
+  "build": 15,
+  "notes": [
+   "Your character is never hidden: buildings, trees and walls in the way fade out",
+   "No more lag spike on the first hit",
+   "Zombies are shoved a little when hit, not launched, and stop at walls",
+   "Being well fed and watered slowly heals you, using some food and water",
+   "The update screen's list of changes scrolls",
+   "Planning table Survivors tab reads correctly"
+  ]
+ },
+ {
+  "version": "0.3.9",
+  "build": 14,
+  "notes": [
+   "Chop down trees with an axe for wood and firewood",
+   "No spoken description when arriving in an area",
+   "Zombies no longer go flying when hit"
+  ]
+ },
+ {
+  "version": "0.3.8",
+  "build": 13,
+  "notes": [
+   "Tutorial box moved aside, stays readable next to the pack and loot windows, and can be skipped from the menu",
+   "Compass points at tutorial goals",
+   "Use slot is first aid only (or the item you pick); new hunger and thirst rings on the hotbar",
+   "Empty bags disappear",
+   "New Timber and Scavenge jobs; any survivor can join the road crew",
+   "Small nameplates with health bars",
+   "Followers path around buildings and no longer get stuck",
+   "Brighter, wider flashlight",
+   "Palisade is now called the Wall; early nights are gentler and you get warned until it's built"
+  ]
+ },
+ {
+  "version": "0.3.7",
+  "build": 12,
+  "notes": [
+   "Download screen shows the full size and when it's finished",
+   "Homes and shops are furnished: kitchens, beds, couches, TVs, shelving, counters",
+   "Sidewalks, curbs, road shoulders and parking lots; ground blends naturally",
+   "Walls turn see-through with the roof when you're inside",
+   "New street props, vehicles and blood from the Zombie Apocalypse kit",
+   "HELP and name tags are bigger and easy to read"
+  ]
+ },
+ {
+  "version": "0.3.6",
+  "build": 11,
+  "notes": [
+   "Controller: character select reaches every survivor; the tutorial's weapon-swap step passes with RB",
+   "Quick use (D-pad left) uses the item you pick in the pack with Y (marked with a star); with none picked it uses what you need most",
+   "Searching a container opens a loot window: take items one stack at a time or all at once; what you leave stays inside",
+   "Searching text reads across; the weapon durability bar is labelled Condition"
+  ]
+ },
+ {
+  "version": "0.3.5",
+  "build": 10,
+  "notes": [
+   "Mouse wheel down now zooms out; it no longer also switches weapons (use 1 and 2, or the bumpers)"
+  ]
+ },
+ {
+  "version": "0.3.4",
+  "build": 9,
+  "notes": [
+   "Steam library artwork: add Dead Season as a non-Steam game and it gets its own cover, banner, hero image, logo and icon in Big Picture (automatically the first time you start it from Steam, or from Options > Gameplay)"
+  ]
+ },
+ {
+  "version": "0.3.3",
+  "build": 8,
+  "notes": [
+   "Art pass: real car models with rusted wrecks, a proper barn plus silo, well, water tower, windmill and chicken coop at the homestead",
+   "Shops are now two-storey brick buildings with storefronts; street lamps, road signs and traffic lights in town; rebuilt school bus",
+   "Roofs, upper floors, porches, awnings and the gas station canopy fade to a faint ghost when you're under them"
+  ]
+ },
+ {
+  "version": "0.3.2",
+  "build": 7,
+  "notes": [
+   "New action bar along the bottom of the screen: pack, weapon, quick use, light, map, journal and menu, all clickable, each with its key or Xbox button",
+   "Click to move with the mouse: click the ground to walk, click a walker to attack it, click a crate to search it, Shift + click to swing in place. WASD and the controller still work; you can turn it off in Options",
+   "New map: press M or use the bar (also a tab in the journal)",
+   "Subtitles now sit above the bar"
+  ]
+ },
+ {
+  "version": "0.3.1",
+  "build": 6,
+  "notes": [
+   "New, longer tutorial: move, look around, use the camera and run first, then walk somewhere, search a crate, use an item, equip a weapon, swap, swing and dodge. Only then does one walker appear, about 30 m away up the road, after a warning",
+   "Every control prompt now shows the Xbox controller buttons (or your keys when you play on keyboard)",
+   "Character select: all four cards and their buttons line up",
+   "Controller focus can no longer slip behind an open window (update window, menus, pack)",
+   "This update window now shows each step: connecting, what it found and how big it is, download progress, the checksum, and the result",
+   "The title screen is music only",
+   "This update clears saved games once, so everyone starts fresh"
+  ]
+ },
+ {
+  "version": "0.3.0",
+  "build": 5,
+  "notes": [
+   "An update window opens at every launch: it says if you're up to date, downloads anything new, and lists what changed",
+   "Includes everything from 0.2.1 and 0.2.2"
+  ]
+ },
+ {
+  "version": "0.2.2",
+  "build": 4,
+  "notes": [
+   "The update status now shows on the title screen",
+   "Fixes an update being undone after two launches"
+  ]
+ },
+ {
+  "version": "0.2.1",
+  "build": 3,
+  "notes": [
+   "Check for Updates on the main menu: shows your version and what changed, or downloads the new one",
+   "A short tutorial at the start of a new game that waits for you at each step",
+   "Pick several people for a trip on one screen",
+   "Dropped loot looks like a bag",
+   "Much less narration; menus are no longer read out",
+   "Controller no longer drives the main menu behind the character screen"
+  ]
+ },
+ {
+  "version": "0.2.0",
+  "build": 2,
+  "notes": [
+   "The game now updates itself from GitHub: small patches download in the background and apply on the next launch",
+   "New music, balanced audio, drawn UI frames and icons, greener and more varied terrain",
+   "Fewer, simpler resource types"
+  ]
+ }
+]

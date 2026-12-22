@@ -1,0 +1,15 @@
+{
+  "weapons": [
+    {"id": "fists", "name": "Bare Hands", "class": "blunt", "model": "none", "damage": 6, "range": 1.4, "arc": 70, "rate": 2.0, "stamina": 6, "knockback": 1.5, "noise": 2, "durability": -1},
+    {"id": "kitchen_knife", "name": "Kitchen Knife", "class": "blade", "model": "knife", "damage": 14, "range": 1.5, "arc": 60, "rate": 2.4, "stamina": 6, "knockback": 0.5, "noise": 1, "durability": 60, "desc": "Quiet. Quick. Close."},
+    {"id": "machete", "name": "Machete", "class": "blade", "model": "machete", "damage": 26, "range": 2.0, "arc": 100, "rate": 1.5, "stamina": 11, "knockback": 1.2, "noise": 2, "durability": 90},
+    {"id": "baseball_bat", "name": "Ash Bat", "class": "blunt", "model": "bat", "damage": 22, "range": 2.1, "arc": 110, "rate": 1.4, "stamina": 12, "knockback": 3.5, "noise": 3, "durability": 80},
+    {"id": "lead_pipe", "name": "Lead Pipe", "class": "blunt", "model": "pipe", "damage": 24, "range": 1.9, "arc": 90, "rate": 1.3, "stamina": 13, "knockback": 3.0, "noise": 3, "durability": 140},
+    {"id": "wood_axe", "name": "Splitting Axe", "class": "heavy", "model": "axe", "damage": 42, "range": 2.2, "arc": 100, "rate": 0.85, "stamina": 20, "knockback": 3.0, "noise": 3, "durability": 120},
+    {"id": "pitchfork", "name": "Pitchfork", "class": "heavy", "model": "pitchfork", "damage": 30, "range": 2.8, "arc": 40, "rate": 1.0, "stamina": 15, "knockback": 4.0, "noise": 2, "durability": 100},
+    {"id": "revolver", "name": "Service Revolver", "class": "firearm", "model": "revolver", "damage": 38, "range": 22, "rate": 2.2, "noise": 28, "ammo": "pistol_ammo", "mag": 6, "reload": 2.2, "spread": 3, "pellets": 1, "durability": -1},
+    {"id": "hunting_rifle", "name": "Bolt-Action Rifle", "class": "firearm", "model": "rifle", "damage": 85, "range": 40, "rate": 0.8, "noise": 40, "ammo": "rifle_ammo", "mag": 5, "reload": 3.0, "spread": 0.8, "pellets": 1, "pierce": 2, "durability": -1},
+    {"id": "shotgun", "name": "Double-Barrel", "class": "firearm", "model": "shotgun", "damage": 16, "range": 12, "rate": 1.4, "noise": 38, "ammo": "shells", "mag": 2, "reload": 2.4, "spread": 14, "pellets": 8, "knockback": 2.0, "durability": -1},
+    {"id": "crossbow", "name": "Hunting Crossbow", "class": "bow", "model": "crossbow", "damage": 55, "range": 30, "rate": 0.7, "noise": 4, "ammo": "bolts", "mag": 1, "reload": 1.6, "spread": 1.0, "pellets": 1, "durability": -1}
+  ]
+}
