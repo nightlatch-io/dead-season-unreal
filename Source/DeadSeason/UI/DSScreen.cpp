@@ -1,4 +1,6 @@
 #include "UI/DSScreen.h"
+#include "Camera/CameraActor.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Framework/Application/SlateApplication.h"
@@ -41,8 +43,32 @@ namespace
 			for (const FString& P : Paras) { TArray<FString> Words; P.ParseIntoArray(Words, TEXT(" ")); FString Ln; for (const FString& Wd : Words) { const FString Try = Ln.IsEmpty() ? Wd : Ln + TEXT(" ") + Wd; if (!Ln.IsEmpty() && Size(Try, S).X > Width) { Out.Add(Ln); Ln = Wd; } else Ln = Try; } Out.Add(Ln); }
 			return Out;
 		}
+		void Line(const TArray<FVector2D>& Pts, FLinearColor C, double T = 2, bool bSmooth = true) { TArray<FVector2f> V; for (const FVector2D& X : Pts) V.Add(FVector2f(X * K)); if (V.Num() > 1) FSlateDrawElement::MakeLines(Out, ++L, G.ToPaintGeometry(), V, ESlateDrawEffect::None, C, bSmooth, float(T * K)); }
+		void Ring(FVector2D C, double R, FLinearColor Col, double T = 2) { TArray<FVector2D> V; for (int32 I = 0; I <= 64; ++I) V.Add(C + FVector2D(FMath::Cos(I * PI / 32), FMath::Sin(I * PI / 32)) * R); Line(V, Col, T); }
+		void Disc(FVector2D C, double R, FLinearColor Col) { static TMap<int32, TSharedPtr<FSlateRoundedBoxBrush>> Keep; TSharedPtr<FSlateRoundedBoxBrush>& Br = Keep.FindOrAdd(int32(R * K * 4)); if (!Br) Br = MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, float(R * K)); FSlateDrawElement::MakeBox(Out, ++L, At(C - FVector2D(R, R), FVector2D(R, R) * 2), Br.Get(), ESlateDrawEffect::None, Col); }
+		void Arrow(FVector2D C, FVector2D Dir, double Z, FLinearColor Col) { const FVector2D S(-Dir.Y, Dir.X); for (double F = 0; F <= 1; F += 0.09) { const FVector2D M = C + Dir * Z * (1 - 2 * F); Line({ M - S * Z * F * 0.85, M + S * Z * F * 0.85 }, Col, Z * 0.24, false); } }
 		void Bar(FVector2D P, double Wd, double H, double F, FLinearColor C) { Box(P - FVector2D(2, 2), { Wd + 4, H + 4 }, FLinearColor(0, 0, 0, 0.65f)); Box(P, { Wd, H }, FLinearColor(0.05f, 0.045f, 0.04f, 0.8f)); if (F > 0) Box(P, { Wd * FMath::Clamp(F, 0.0, 1.0), H }, C); }
 	};
+}
+
+/** Where a world direction points on screen. The camera never turns, so the map never does either. */
+static FVector2D OnScreen(const ADSWorld* D, const FVector& V) { const FRotator R(0, D->Camera ? D->Camera->GetActorRotation().Yaw : -45, 0); const FVector F = R.Vector(), Rt = FRotationMatrix(R).GetUnitAxis(EAxis::Y); return FVector2D(V | Rt, -(V | F)); }
+static void DrawMap(FPen& P, const ADSWorld* D, const FDSGoal& Go, FVector2D C, double R, double Reach)
+{
+	const FVector Me = D->Player->GetActorLocation(); const double K = R / (Reach * 100); auto At = [&](const FVector& V) { return OnScreen(D, V - Me) * K; }; const double In = R - 5;
+	P.Disc(C, R + 7, FLinearColor(0.012f, 0.010f, 0.008f, 0.92f)); P.Disc(C, R, FLinearColor(0.045f, 0.042f, 0.032f, 0.92f));
+	auto Seg = [&](FVector2D A, FVector2D B, FLinearColor Col, double T) { const FVector2D V = B - A; const double Q = V | V, H = A | V, W = (A | A) - In * In; if (Q < 1e-6) return; const double Dd = H * H - Q * W; if (Dd <= 0) return; const double S = FMath::Sqrt(Dd), T0 = FMath::Max(0.0, (-H - S) / Q), T1 = FMath::Min(1.0, (-H + S) / Q); if (T0 < T1) P.Line({ C + A + V * T0, C + A + V * T1 }, Col, T); };
+	const FJson Def = D->AreaDef(); for (const FJson& Rd : DSData::Objs(Def, TEXT("props"))) { if (DSData::Str(Rd, TEXT("type")) != TEXT("road")) continue; TArray<FVector2D> Pt; const TArray<TSharedPtr<FJsonValue>>* L; if (Rd->TryGetArrayField(TEXT("points"), L) || Rd->TryGetArrayField(TEXT("path"), L)) for (const auto& V : *L) { const auto& X = V->AsArray(); if (X.Num() > 1) Pt.Add({ X[0]->AsNumber(), X[1]->AsNumber() }); } else { Pt.Add(DSData::Vec2(Rd, TEXT("from"))); Pt.Add(DSData::Vec2(Rd, TEXT("to"))); } for (int32 I = 1; I < Pt.Num(); ++I) Seg(At(DSData::ToWorld(Pt[I - 1])), At(DSData::ToWorld(Pt[I])), FLinearColor(0.16f, 0.14f, 0.11f), FMath::Max(3.0, DSData::Num(Rd, TEXT("width"), 6) * 100 * K)); }
+	static const TSet<FString> Houses = { TEXT("house"), TEXT("shop"), TEXT("barn"), TEXT("church"), TEXT("gas_station") }; for (const TCHAR* Kd : { TEXT("props"), TEXT("plots") }) for (const FJson& B : DSData::Objs(Def, Kd)) { if (*Kd == TEXT('p') && Kd[1] == TEXT('r') && !Houses.Contains(DSData::Str(B, TEXT("type")))) continue; const FString Id = DSData::Str(B, TEXT("building")); if (Id == TEXT("palisade") || (!Id.IsEmpty() && D->S().Level(Id) <= 0 && Id != TEXT("farmhouse"))) continue; const FVector2D Ps = DSData::Vec2(B, TEXT("pos")), Z = DSData::Vec2(B, TEXT("size"), FVector2D(6, 5)) / 2; const double An = FMath::DegreesToRadians(-DSData::Num(B, TEXT("rot"))); FVector2D Q[4]; for (int32 I = 0; I < 4; ++I) { const FVector2D V((I == 1 || I == 2 ? 1 : -1) * Z.X, (I > 1 ? 1 : -1) * Z.Y); Q[I] = At(DSData::ToWorld(Ps + V.GetRotated(FMath::RadiansToDegrees(An)))); } for (int32 I = 0; I < 4; ++I) Seg(Q[I], Q[(I + 1) % 4], FLinearColor(0.50f, 0.40f, 0.24f), 2); }
+	if (D->Home() && D->S().MaxWallHp() > 0) { const auto& Wl = D->S().Wall; for (int32 I = 0; I < Wl.Sections.Num(); ++I) for (int32 J = 0; J < 4; ++J) Seg(At(DSData::ToWorld(Wl.SectionPoint(I, J / 4.0))), At(DSData::ToWorld(Wl.SectionPoint(I, (J + 1) / 4.0))), D->S().Broken(I) ? FLinearColor(0.9f, 0.15f, 0.05f) : FLinearColor(0.72f, 0.50f, 0.22f), 3); }
+	auto Dot = [&](const FVector& V, FLinearColor Col, double Z) { const FVector2D X = At(V); if (X.Size() < In - Z) P.Disc(C + X, Z, Col); };
+	for (const FDSSpot& S : D->Area->Spots) if (!S.bUsed && (S.Id.StartsWith(TEXT("drop_")) || S.Type == TEXT("plan_table") || S.Type == TEXT("stash") || S.Type == TEXT("travel") || S.Type == TEXT("rescue"))) Dot(S.Pos, S.Type == TEXT("rescue") ? Good * 1.6f : Dim * 1.5f, 3);
+	for (const auto& X : D->People) if (X && !X->bGone && X != D->Player) { const bool bDead = X->Kind == EDSKind::Dead; if (!bDead || D->bRaid || FVector::Dist2D(X->GetActorLocation(), Me) < 1400) Dot(X->GetActorLocation(), bDead ? FLinearColor(0.85f, 0.12f, 0.05f) : Good * 1.7f, 3.5); }
+	P.Ring(C, R, FLinearColor(0.50f, 0.36f, 0.17f), 3); P.Ring(C, R + 6, FLinearColor(0.20f, 0.14f, 0.07f), 2);
+	const FVector2D N = OnScreen(D, FVector(1, 0, 0)).GetSafeNormal(); for (int32 I = 0; I < 8; ++I) { const FVector2D V = N.GetRotated(I * 45); P.Line({ C + V * (R - (I % 2 ? 5 : 9)), C + V * R }, FLinearColor(0.72f, 0.54f, 0.28f), 2); }
+	P.Disc(C + N * (R + 3), 13, FLinearColor(0.02f, 0.017f, 0.012f)); P.Ring(C + N * (R + 3), 13, FLinearColor(0.72f, 0.54f, 0.28f), 2); P.Text(TEXT("N"), C + N * (R + 3) - FVector2D(0, 13), 15, Bone, 0.5, true);
+	P.Arrow(C, OnScreen(D, D->Player->GetActorForwardVector()).GetSafeNormal(), 9, Bone);
+	if (Go.bAt) { const FVector Via = D->Through(Go.At); const FVector2D X = At(Via); if (X.Size() < In - 10) { P.Disc(C + X, 8 + FMath::Sin(D->Now * 4) * 1.5, FLinearColor(Amber.R, Amber.G, Amber.B, 0.35f)); P.Disc(C + X, 5, Amber); } else { const FVector2D V = X.GetSafeNormal(); P.Arrow(C + V * (R - 6), V, 15, Amber); } }
 }
 
 int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect&, FSlateWindowElementList& Out, int32 L, const FWidgetStyle&, bool) const
@@ -70,11 +96,17 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		// weapon
 		const FJson We = DSData::Weapon(D->Player->Weapon); P.Text(DSData::ItemName(D->Player->Weapon), { Wd - 44, Ht - 112 }, 22, Bone, 1, true);
 		if (DSData::Has(We, TEXT("ammo"))) P.Text(D->ReloadT > 0 ? FString(TEXT("Reloading")) : FString::Printf(TEXT("%d / %d"), D->S().Held(D->Player->Id) ? D->S().Held(D->Player->Id)->Rounds : 0, M->Pack.Count(DSData::Str(We, TEXT("ammo")))), { Wd - 44, Ht - 74 }, 19, Dim * 1.5f, 1);
-		// clock
-		P.Text(FString::Printf(TEXT("Day %d   %s"), S.Day, *S.ClockText()), { Wd - 44, 34 }, 23, Bone, 1, true); P.Text(DSData::Str(S.Season(), TEXT("name")) + (S.Weather == TEXT("clear") ? FString() : TEXT(", ") + S.Weather), { Wd - 44, 70 }, 17, Dim * 1.4f, 1);
-		if (D->Home() || S.RaidTonight()) P.Text(S.RaidTonight() ? (D->bRaid ? FString::Printf(TEXT("Horde: %d left"), D->RaidLeft + D->Alive(true)) : FString(TEXT("Horde tonight"))) : FString::Printf(TEXT("Horde in %d days"), S.DaysUntilRaid()), { Wd - 44, 98 }, 17, S.RaidTonight() ? FLinearColor(0.9f, 0.2f, 0.08f) : Dim * 1.4f, 1);
-		// one task
-		if (!D->Guide || D->Guide->Step >= FDSGuide::End) for (const auto& Q : S.Quests) if (!Q.Value.bDone) { const auto Ob = DSData::Objs(DSData::Entry(TEXT("quests"), Q.Key), TEXT("objectives")); for (int32 I = 0; I < Ob.Num(); ++I) { const int32 N = int32(DSData::Num(Ob[I], TEXT("count"), 1)); if (!Q.Value.Progress.IsValidIndex(I) || Q.Value.Progress[I] >= N) continue; P.Text(DSData::Str(Ob[I], TEXT("text")) + (N > 1 ? FString::Printf(TEXT("  %d/%d"), Q.Value.Progress[I], N) : FString()), { 44, 34 }, 18, Bone * 0.85f); break; } break; }
+		// the map: north marked, what's around you, and where the task is
+		const FDSGoal Go = !D->Guide || D->Guide->Step >= FDSGuide::End ? D->Goal() : FDSGoal(); const FVector2D Mc(Wd - 150, 150); const double Mr = 104, Reach = D->Home() ? 42 : 34; DrawMap(P, D, Go, Mc, Mr, Reach);
+		double Cy = 272; auto Ln2 = [&](const FString& T, int32 Z, FLinearColor C, bool bT = false) { P.Text(T, { Mc.X, Cy }, Z, C, 0.5, bT); Cy += bT ? 36 : 27; };
+		Ln2(FString::Printf(TEXT("Day %d   %s"), S.Day, *S.ClockText()), 21, Bone, true); Ln2(DSData::Str(S.Season(), TEXT("name")) + (S.Weather == TEXT("clear") ? FString() : TEXT(", ") + S.Weather), 16, Dim * 1.4f);
+		if (D->Home() || S.RaidTonight()) { const int32 N = S.DaysUntilRaid(); const bool bNow = S.RaidTonight() && !S.bRaidFought; if (D->bRaid) Ln2(FString::Printf(TEXT("Horde: %d left"), D->RaidLeft + D->Alive(true)), 17, FLinearColor(0.9f, 0.2f, 0.08f)); else if (bNow) Ln2(TEXT("Horde tonight"), 17, FLinearColor(0.9f, 0.2f, 0.08f)); else if (N > 0) Ln2(N == 1 ? FString(TEXT("Horde tomorrow night")) : FString::Printf(TEXT("Horde in %d days"), N), 16, N == 1 ? Amber : Dim * 1.4f); }
+		// the task
+		if (!Go.Text.IsEmpty() && !D->Menus.Any())
+		{
+			P.Box({ 44, 41 }, { 4, Go.bAt || Go.Need > 1 ? 50.0 : 26.0 }, Amber); P.Text(Go.Text, { 60, 36 }, 20, Bone); FString Sub = Go.Need > 1 ? FString::Printf(TEXT("%d of %d"), Go.Have, Go.Need) : FString();
+			if (Go.bAt) { const double M2 = FVector::Dist2D(Go.At, D->Player->GetActorLocation()) / 100; if (M2 > 4) Sub += (Sub.IsEmpty() ? TEXT("") : TEXT("     ")) + FString::Printf(TEXT("%d yd away"), FMath::RoundToInt32(M2 * 1.094)); } P.Text(Sub, { 60, 64 }, 16, Dim * 1.6f);
+		}
 		// use prompt
 		if (!D->Menus.Any()) { if (D->SearchT >= 0) { P.Text(D->bHoldSearch ? TEXT("Burning the nest. Keep holding.") : TEXT("Searching"), { Wd / 2, Ht * 0.70 }, 15, Bone, 0.5); P.Bar({ Wd / 2 - 110, Ht * 0.70 + 28 }, 220, 8, D->SearchT / D->SearchLen, Amber); }
 			else if (D->Area && D->Area->Spots.IsValidIndex(D->NearSpot)) { const FString Key = FDSInput::Prompt(EDS::Interact, bPad), T = D->Area->Spots[D->NearSpot].Label; const double Kw = FPen::Size(Key, 15, true).X + 18, Tw = FPen::Size(T, 16).X, X0 = Wd / 2 - (Kw + 12 + Tw) / 2, Y0 = Ht * 0.72; P.Box({ X0, Y0 }, { Kw, 28 }, FLinearColor(0.02f, 0.02f, 0.02f, 0.85f)); P.Edge({ X0, Y0 }, { Kw, 28 }, Amber); P.Text(Key, { X0 + Kw / 2, Y0 + 3 }, 15, Amber, 0.5, true); P.Text(T, { X0 + Kw + 12, Y0 + 2 }, 16, Bone); } }

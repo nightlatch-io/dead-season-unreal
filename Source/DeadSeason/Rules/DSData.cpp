@@ -12,7 +12,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogDSData, Log, All);
 namespace DSData
 {
 static TMap<FString, TArray<FJson>> Lists;
-static TMap<FString, TMap<FString, FJson>> Index;
+static TMap<FString, TMap<FString, FJson>> ById;
 static bool bLoaded = false;
 static FMods ModInfo;
 static uint32 Print = 0;
@@ -41,7 +41,7 @@ static void AddFile(const FJson& Root, const FString& Mod)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr; const FString Kind(*Pair.Key); auto& L = Lists.FindOrAdd(Kind);
 		if (Pair.Value->Type == EJson::Object) { if (!Mod.IsEmpty() && L.Num()) Merge(L[0], Pair.Value->AsObject()); else L.Add(Pair.Value->AsObject()); continue; }
-		if (!Pair.Value->TryGetArray(Arr)) continue; auto& Ix = Index.FindOrAdd(Kind);
+		if (!Pair.Value->TryGetArray(Arr)) continue; auto& Ix = ById.FindOrAdd(Kind);
 		for (const auto& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject>* O; if (!V->TryGetObject(O)) continue; const FString Id = Str(*O, TEXT("id"));
@@ -80,7 +80,7 @@ static void Check()
 }
 FString Fingerprint() { Load(); return FString::Printf(TEXT("%08x"), Print); }
 const FMods& Mods() { Load(); return ModInfo; }
-void Reload() { Lists.Empty(); Index.Empty(); AsItems.Empty(); ModInfo = FMods(); Print = 0; bLoaded = false; Load(); }
+void Reload() { Lists.Empty(); ById.Empty(); AsItems.Empty(); ModInfo = FMods(); Print = 0; bLoaded = false; Load(); }
 void Load()
 {
 	if (bLoaded) return;
@@ -107,7 +107,7 @@ const TArray<FJson>& List(const FString& Kind) { Load(); return Lists.FindOrAdd(
 FJson Entry(const FString& Kind, const FString& Id)
 {
 	Load();
-	const auto* M = Index.Find(Kind); const FJson* O = M ? M->Find(Id) : nullptr;
+	const auto* M = ById.Find(Kind); const FJson* O = M ? M->Find(Id) : nullptr;
 	return O ? *O : nullptr;
 }
 FJson Item(const FString& Id)

@@ -323,6 +323,54 @@ void ADSWorld::LeaveLoot(const FString& Id, const FDSStore& Items)
 	if (FDSBag* G = S().Area(Area->Id).Bags.Find(Id)) { if (Items.Num()) G->Items = Items; else S().Area(Area->Id).Bags.Remove(Id); } if (Items.Num()) { P.bHasItems = true; if (!bBag) Left.Add(Id, Items); } else { Left.Remove(Id); P.bHasItems = false; P.bUsed = true; if (bBag) Area->RemoveSpot(I); NearSpot = -1; } Net->SpotChanged(Id); Net->Dirty();
 }
 
+// ---------------------------------------------------------------- the task to point at
+FVector ADSWorld::Through(const FVector& To) const
+{
+	if (!Home() || S().MaxWallHp() <= 0 || !Player) return To; const FVector Me = Player->GetActorLocation(), Gate = ToWorld(S().Wall.Gate);
+	return S().Wall.Inside(ToData(Me)) != S().Wall.Inside(ToData(To)) && FVector::Dist2D(Me, Gate) > 250 ? Gate : To;          // round by the gate
+}
+/** The next thing to do for a task, and where. Follows what is actually in the way: the wood first, then the table. */
+FDSGoal ADSWorld::GoalOf(const FString& Id) const
+{
+	FDSGoal G; const FDSQuest* Q = S().Quests.Find(Id); if (!Q || Q->bDone || !Area || !Player) return G; const FVector Mine = Player->GetActorLocation();
+	auto Near = [&](TFunctionRef<bool(const FDSSpot&)> Is) { double Best = 1e18; for (const FDSSpot& P : Area->Spots) if (Is(P)) if (const double D = FVector::DistSquared2D(P.Pos, Mine); D < Best) { Best = D; G.At = P.Pos; G.bAt = true; } return G.bAt; };
+	auto Kind = [&](const TCHAR* T) { return Near([&](const FDSSpot& P) { return P.Type == T; }); };
+	auto Tree = [&] { double Best = 1e18; for (const FDSTree& T : Area->Trees) if (const double D = FVector::DistSquared2D(T.Pos, Mine); T.Fall < 0 && D < Best) { Best = D; G.At = T.Pos; G.bAt = true; } };
+	auto Road = [&](const FString& To) { G.Text = Home() ? TEXT("Take the road to ") + Str(Entry(TEXT("areas"), To), TEXT("name"), To) : TEXT("Head back to the road"); Kind(TEXT("travel")); };
+	const auto Ob = Objs(Entry(TEXT("quests"), Id), TEXT("objectives")); G.Quest = Id;
+	for (int32 I = 0; I < Ob.Num(); ++I)
+	{
+		const FJson& O = Ob[I]; G.Need = int32(Num(O, TEXT("count"), 1)); G.Have = Q->Progress.IsValidIndex(I) ? Q->Progress[I] : 0; if (G.Have >= G.Need) continue;
+		const FString T = Str(O, TEXT("type")), Here = Area->Id; FString Where = Str(O, TEXT("area")); G.Text = Str(O, TEXT("text"));
+		if (T == TEXT("build"))
+		{
+			const FString B = Str(O, TEXT("building")); const FDSBuilding St = S().Buildings.FindRef(B); const FJson Next = S().LevelDef(B, St.Level + 1); const FString N = Str(Next, TEXT("name"), B);
+			if (St.Target > St.Level) { G.Text = FString::Printf(TEXT("%s: about %d h to go"), *N, FMath::Max(1, FMath::CeilToInt32((St.Hours - St.Progress) / S().BuildSpeed()))); return G; }
+			if (!Home()) { Road(TEXT("homestead")); return G; }
+			for (const auto& C : Counts(Next, TEXT("cost"))) if (const int32 Has2 = S().Count(C.Key), Own = Me() ? Me()->Pack.Count(C.Key) : 0; Has2 < C.Value) { if (Has2 + Own >= C.Value) { G.Text = FString::Printf(TEXT("Put your %s in the stash"), *ItemName(C.Key).ToLower()); Kind(TEXT("stash")); return G; } G.Text = FString::Printf(TEXT("Gather %s for the %s"), *ItemName(C.Key).ToLower(), *N); G.Have = S().Count(C.Key); G.Need = C.Value; if (C.Key == TEXT("wood")) Tree(); else Kind(TEXT("travel")); return G; }
+			Kind(TEXT("plan_table")); return G;
+		}
+		if (T == TEXT("recruit"))
+		{
+			const FString Who = Str(O, TEXT("survivor")); if (Near([&](const FDSSpot& P) { return P.Type == TEXT("rescue") && (Who.IsEmpty() || Str(P.Data, TEXT("survivor")) == Who); })) return G;
+			Where = Str(Entry(TEXT("survivors"), Who), TEXT("recruit_area")); if (!Where.IsEmpty() && Where != Here) Road(Where); return G;
+		}
+		if (T == TEXT("reclaim_all")) { for (const FJson& A : List(TEXT("areas"))) if (Str(A, TEXT("kind")) == TEXT("district") && !S().Area(Str(A, TEXT("id"))).bReclaimed && S().AreaUnlocked(A)) { const FString D = Str(A, TEXT("id")); if (Where.IsEmpty() || D == Here) Where = D; } }
+		if (T == TEXT("reclaim") && Where != Here && !Where.IsEmpty() && !S().AreaUnlocked(Entry(TEXT("areas"), Where))) return G;
+		if (T == TEXT("reclaim") || T == TEXT("reclaim_all")) { if (Where == Here) Kind(TEXT("nest")); else if (!Where.IsEmpty()) Road(Where); return G; }
+		if (T == TEXT("visit")) { if (Where != Here) Road(Where); return G; }
+		if (T.StartsWith(TEXT("stash"))) { if (!Home()) return G; if (Str(O, TEXT("item")) == TEXT("firewood") || Str(O, TEXT("item")) == TEXT("wood")) Tree(); else Kind(TEXT("stash")); return G; }
+		return G;
+	}
+	return FDSGoal();
+}
+FDSGoal ADSWorld::Goal() const
+{
+	if (FDSGoal T = GoalOf(S().Tracked); !T.Text.IsEmpty()) return T; FDSGoal Best; int32 Score = 99, Order = 0;
+	for (const auto& Q : S().Quests) if (!Q.Value.bDone) { const FDSGoal G = GoalOf(Q.Key); if (G.Text.IsEmpty()) continue; const int32 N = (G.bAt ? 0 : 2) + (Flag(Entry(TEXT("quests"), Q.Key), TEXT("main")) ? 3 : 0) + FMath::Min(Order++, 2); if (N < Score) { Score = N; Best = G; } }
+	return Best;
+}
+
 // ---------------------------------------------------------------- every frame
 void ADSWorld::Tick(float Dt) { Super::Tick(Dt); APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (Script) { Script->Tick(*this, Dt); return; } In.Poll(PC, Dt); if (!In.bScripted) Step(FMath::Min(Dt, 0.05f)); }
 void ADSWorld::Step(float Dt)

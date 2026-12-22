@@ -35,7 +35,7 @@ void FDSState::NewGame(const FString& Survivor)
 	Buildings.Reset(); Roster.Reset(); Quests.Reset(); Areas.Reset(); Flags.Reset(); Unlocked.Reset();
 	for (const FJson& B : List(TEXT("buildings"))) { FDSBuilding N; N.Level = N.Target = int32(Num(B, TEXT("start_level"))); Buildings.Add(Str(B, TEXT("id")), N); }
 	for (const FJson& S : List(TEXT("survivors"))) if (Flag(S, TEXT("starting"))) AddSurvivor(Str(S, TEXT("id")));
-	Kills = Nights = Deaths = 0; NextRaidDay = FirstRaidDay; RaidsDone = 0; GateManual = -1; RaidReason = RaidReasons[1]; bRaidFought = false; SleepDefenders = 0;
+	Tracked.Empty(); Kills = Nights = Deaths = 0; NextRaidDay = FirstRaidDay; RaidsDone = 0; GateManual = -1; RaidReason = RaidReasons[1]; bRaidFought = false; SleepDefenders = 0;
 	for (const FJson& Q : List(TEXT("quests"))) if (Flag(Q, TEXT("auto_start"))) StartQuest(Str(Q, TEXT("id")), true);
 	RestoreWall();
 	Player = Roster.Contains(Survivor) ? Survivor : Living()[0];
@@ -739,7 +739,7 @@ FString FDSState::ToJson() const
 {
 	FJson O = New();
 	O->SetNumberField(TEXT("version"), 1); O->SetNumberField(TEXT("day"), Day); O->SetNumberField(TEXT("minute"), Minute); O->SetStringField(TEXT("weather"), Weather); O->SetNumberField(TEXT("weather_left"), WeatherHoursLeft);
-	O->SetArrayField(TEXT("stash"), Stash.Json()); O->SetStringField(TEXT("current_area"), CurrentArea); O->SetStringField(TEXT("player"), Player);
+	O->SetArrayField(TEXT("stash"), Stash.Json()); O->SetStringField(TEXT("current_area"), CurrentArea); O->SetStringField(TEXT("player"), Player); O->SetStringField(TEXT("tracked"), Tracked);
 	TArray<TSharedPtr<FJsonValue>> A; FJson Ow = New(); for (const auto& P : Owed) Ow->SetNumberField(P.Key, P.Value); O->SetObjectField(TEXT("owed"), Ow); O->SetObjectField(TEXT("made"), J(Made)); O->SetArrayField(TEXT("day_log"), JS(DayLog));
 	for (const FDSReport& R : Reports) { FJson B = New(); B->SetNumberField(TEXT("day"), R.Day); B->SetStringField(TEXT("season"), R.Season); B->SetArrayField(TEXT("lines"), JS(R.Lines)); A.Add(MakeShared<FJsonValueObject>(B)); } O->SetArrayField(TEXT("reports"), A);
 	FJson M = New(); for (const auto& P : Buildings) { FJson B = New(); B->SetNumberField(TEXT("level"), P.Value.Level); B->SetNumberField(TEXT("target"), P.Value.Target); B->SetNumberField(TEXT("progress"), P.Value.Progress); B->SetNumberField(TEXT("hours"), P.Value.Hours); M->SetObjectField(P.Key, B); }
@@ -770,7 +770,7 @@ bool FDSState::FromJson(const FString& Text)
 	if (!Ro || !Obj(Ro, *Who)) return false;                 // refuse a damaged file before touching the running game
 	Load(); Wall.Build();
 	Day = FMath::Max(1, int32(Num(O, TEXT("day"), 1))); Minute = FMath::Clamp(Num(O, TEXT("minute"), 480), 0.0, 1439.99); Weather = Str(O, TEXT("weather"), TEXT("clear")); WeatherHoursLeft = Num(O, TEXT("weather_left"), 6);
-	Stash = FDSStore::From(O, TEXT("stash")); CurrentArea = Str(O, TEXT("current_area"), TEXT("homestead")); Player = Who;
+	Stash = FDSStore::From(O, TEXT("stash")); CurrentArea = Str(O, TEXT("current_area"), TEXT("homestead")); Player = Who; Tracked = Str(O, TEXT("tracked"));
 	for (const FJson& F : Objs(O, TEXT("fresh"))) if (Item(Str(F, TEXT("item")))) { FDSStack X; X.Id = Str(F, TEXT("item")); X.Count = int32(Num(F, TEXT("count"))); X.Expires = int32(Num(F, TEXT("expires"))); Stash.Add(X); }          // saves from before 0.2.0
 	Owed.Reset(); if (const FJson Ow = Obj(O, TEXT("owed"))) for (const auto& P : Ow->Values) Owed.Add(FString(*P.Key), Num(Ow, *FString(*P.Key))); Made = Counts(O, TEXT("made")); DayLog = Strs(O, TEXT("day_log")); Reports.Reset(); for (const FJson& R : Objs(O, TEXT("reports"))) Reports.Add({ int32(Num(R, TEXT("day"))), Str(R, TEXT("season")), Strs(R, TEXT("lines")) }); LastReport = Reports.Num() ? Reports[0] : FDSReport();
 	Buildings.Reset(); const FJson Bs = Obj(O, TEXT("buildings"));

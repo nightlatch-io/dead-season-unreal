@@ -10,6 +10,8 @@
 class UDSGame; class ACameraActor; class UDirectionalLightComponent; class USkyLightComponent; class UExponentialHeightFogComponent; class UPostProcessComponent; class UMaterialInstanceDynamic; class UAudioComponent;
 
 struct FDSToast { FString Text, Kind; double Until = 0; };
+/** What to do next for a task, and where that is, if it is anywhere here. */
+struct FDSGoal { FString Quest, Text; int32 Have = 0, Need = 1; bool bAt = false; FVector At = FVector::ZeroVector; };
 struct FDSNoise { FVector Pos; double Radius, Until; };
 struct FDSBit { UStaticMeshComponent* C = nullptr; FVector Vel = FVector::ZeroVector; double Life = 0, Max = 1; bool bFalls = true; };
 
@@ -33,6 +35,7 @@ public:
 	FDSInput In; FDSMenus Menus; TArray<FDSToast> Toasts; FString BannerText, BannerSub; double BannerUntil = 0, Now = 0; int32 NearSpot = -1; double Stamina = 100, SearchT = -1, SearchLen = 1; bool bHoldSearch = false, bTitle = true, bNearFire = false, bRaid = false; int32 RaidLeft = 0; float FadeIn = 1, HitFlash = 0; double ReloadT = 0, ReloadLen = 1;
 	TSharedPtr<class FDSNet> Net; void OpenJoin(); void OpenAddress(); void LeaveLoot(const FString& Id, const FDSStore& Left); bool LootOpen(const FString& Id) const; void DropBag(const FVector& At, const FDSStore& Items); void FellTree(int32 I, const FVector& From); void BurnNest(int32 I); void RescueAt(int32 I, bool bNote);
 	TSharedPtr<class FDSGuide> Guide; void StartGuide(); void Say(const FString& T, bool bCut = false);      // reads recorded lines aloud, silent for the rest
+	FDSGoal GoalOf(const FString& Quest) const, Goal() const; FVector Through(const FVector& To) const;          // round by the gate when the wall is between
 	FVector AimDir = FVector::ForwardVector; bool bGod = false;
 private:
 	friend class FDSPlay; FString SwungWith; double WindT = 0;

@@ -44,7 +44,7 @@ public:
 	int32 NextRaidDay = 5, RaidsDone = 0, GateManual = -1; FString RaidReason;
 	int32 Kills = 0, Nights = 0, Deaths = 0;
 	TArray<double> WallDamage; FDSWallLine Wall;
-	FString CurrentArea = TEXT("homestead"), Player;
+	FString CurrentArea = TEXT("homestead"), Player, Tracked;          // the task the player chose to follow, if any
 	FDSReport LastReport; TArray<FDSReport> Reports; FRandomStream Rand;
 
 	// -- events
