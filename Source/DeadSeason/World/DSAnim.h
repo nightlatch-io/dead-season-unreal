@@ -33,6 +33,8 @@ public:
 	void Loop(const UAnimSequence* Seq, float Rate = 1);
 	/** Play once over the loop. Length 0 keeps the clip's own speed. bHold stays on the last frame (death). */
 	void Act(const UAnimSequence* Seq, float Length = 0, bool bUpperOnly = true, bool bHold = false);
+	/** Keep the arms in this pose over whatever the legs do, until told otherwise with nullptr. */
+	void Upper(const UAnimSequence* Seq);
 	/** Swing what is held. Length in seconds. */
 	void Strike(EDSStyle Style, float Length, bool bBack); void Hitch(float Secs) { Pause = Secs; } void Drop() { if (Hit.Style != EDSStyle::None) HitLen = -1; }
 	FDSStrike Hit;

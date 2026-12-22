@@ -60,6 +60,10 @@ void UDSAnim::Act(const UAnimSequence* S, float Length, bool bUpperOnly, bool bH
 	if (!S || (bHoldEnd && Over.Seq)) return;
 	Over = { S, 0, Length > 0 ? float(S->GetPlayLength() / Length) : 1.f, FMath::Max(Over.Weight, 0.05f), false }; bUpper = bUpperOnly; bHoldEnd = bHold;
 }
+void UDSAnim::Upper(const UAnimSequence* S)
+{
+	if (S && !Over.Seq) { Over = { S, 0, 1, 0.05f, true }; bUpper = true; } else if (!S && Over.Seq && Over.bLoop) { Over.bLoop = false; Over.Time = Over.Seq->GetPlayLength(); }
+}
 void UDSAnim::Strike(EDSStyle S, float Length, bool bBack) { Hit.Style = S; Hit.Phase = 0; Hit.bBack = bBack; HitLen = FMath::Max(0.1f, Length); Pause = 0; if (!bHoldEnd) Over = {}; }
 void UDSAnim::NativeUpdateAnimation(float Dt)
 {
@@ -73,7 +77,7 @@ void UDSAnim::NativeUpdateAnimation(float Dt)
 	Base.Weight = FMath::Min(1.f, Base.Weight + Dt * 6);
 	if (Base.Weight >= 1) Old.Seq = nullptr;
 	if (!Over.Seq) return;
-	const bool bEnding = !bHoldEnd && Over.Seq->GetPlayLength() - Over.Time < 0.15 * Over.Rate;
+	const bool bEnding = !bHoldEnd && !Over.bLoop && Over.Seq->GetPlayLength() - Over.Time < 0.15 * Over.Rate;
 	Over.Weight = FMath::Clamp(Over.Weight + Dt * (bEnding ? -7.f : 12.f), 0.f, 1.f);
 	if (bEnding && Over.Weight <= 0) Over = {};
 }

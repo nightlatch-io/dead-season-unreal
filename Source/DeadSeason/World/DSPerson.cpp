@@ -93,7 +93,7 @@ void ADSPerson::Animate(float Dt, bool bAiming)
 {
 	if (Flash > 0) { Flash = FMath::Max(0.f, Flash - Dt * 1.6f); for (auto& S : Skins) S->SetScalarParameterValue(TEXT("Flash"), Flash); }
 	UDSAnim* A = Anim(); if (!A || bGone) return; A->Hit.bArmed = Kind != EDSKind::Dead && Item->GetStaticMesh() != nullptr; A->Hit.bGun = bGun;
-	const double V = bLying ? 0 : Vel.Size(); const bool bArms = !Load.IsEmpty(), bReady = bArms || (bGun && Kind != EDSKind::Dead && bAiming); const TCHAR* Set = bLongGun || bArms ? TEXT("Rifle") : TEXT("Pistol");
+	const double V = bLying ? 0 : Vel.Size(); const bool bReady = bGun && Kind != EDSKind::Dead && bAiming; A->Upper(Load.IsEmpty() ? nullptr : UDSAnim::Clip(TEXT("MF_Rifle_Idle_ADS"))); const TCHAR* Set = bLongGun ? TEXT("Rifle") : TEXT("Pistol");
 	if (V < 0.15) { A->Loop(UDSAnim::Clip(bReady ? *FString::Printf(TEXT("MF_%s_Idle_ADS"), Set) : TEXT("MM_Idle")), Kind == EDSKind::Dead ? 0.6f : 1.f); return; }
 	const double Rel = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X)) - GetActorRotation().Yaw); const TCHAR* Way = FMath::Abs(Rel) < 55 ? TEXT("Fwd") : FMath::Abs(Rel) > 125 ? TEXT("Bwd") : Rel > 0 ? TEXT("Right") : TEXT("Left");
 	const bool bWalk = V < 2.4 && !bReady; A->Loop(UDSAnim::Clip(*(bReady ? FString::Printf(TEXT("MF_%s_Jog_%s"), Set, Way) : FString::Printf(TEXT("MF_Unarmed_%s_%s"), bWalk ? TEXT("Walk") : TEXT("Jog"), Way))), float(FMath::Clamp(V / Size / (bWalk ? 1.9 : 4.6), 0.45, 1.6)));

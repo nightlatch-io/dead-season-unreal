@@ -1,0 +1,70 @@
+# what the infected notice: not somebody quiet behind them, not through a wall, but in front of them, and they remember where you went
+wait 1
+new sam
+wait 0.5
+close
+god
+hour 11
+area outskirts
+wait 0.5
+clear_dead
+wait 0.5
+tp 0 40
+wait 0.3
+spawn walker 7 0
+turn_dead away
+wait 1
+turn_dead away
+wait 0.6
+expect nearest Wander
+turn_dead here
+wait 0.8
+expect nearest Chase
+wait 1
+dead
+hp before
+wait 6
+expect nearest Chase or Strike
+mortal
+wait 5
+hp after
+god
+tp 0 0
+wait 2.2
+dead
+expect nearest Search
+wait 14
+dead
+expect nearest Wander
+clear_dead
+wait 0.4
+tp 0 40
+wait 0.3
+spawn walker 5 0
+spawn walker 5 1
+spawn walker 5 -1
+spawn walker 6 0
+spawn walker 6 1
+wait 7
+dead
+shot ring
+clear_dead
+wait 0.4
+spawn runner 6 0
+turn_dead here
+wait 1.0
+dead
+wait 0.4
+dead
+wait 0.5
+dead
+clear_dead
+wait 0.4
+spawn brute 8 0
+turn_dead here
+wait 1.2
+dead
+wait 0.6
+dead
+wait 0.8
+dead

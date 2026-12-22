@@ -1,0 +1,63 @@
+# someone comes along: talk, wait, follow, send at one of the dead, stay home; everything on the pad
+wait 1
+new sam
+wait 0.5
+close
+god
+hour 10
+join_us mara
+join_us tobias
+job mara idle
+wait 1
+tp 0 14
+job mara expedition
+wait 6
+folk with
+expect doing mara Follow
+press order
+wait 0.5
+expect doing mara Stay
+move 0 1 3
+wait 1
+expect doing mara Stay
+folk stay
+press order
+wait 4
+expect doing mara Follow
+folk back
+stand mara
+wait 0.4
+press interact
+wait 0.4
+expect menu talk
+expect row Wait here
+shot talk
+press accept
+wait 0.4
+expect menu none
+expect doing mara Stay
+stand mara
+wait 0.4
+press interact
+wait 0.4
+press down
+press accept
+wait 0.5
+expect menu none
+wait 2
+folk home
+stand tobias
+wait 0.4
+press interact
+wait 0.4
+expect menu talk
+press accept
+wait 1
+expect doing tobias Follow
+area outskirts
+wait 1
+folk away
+spawn walker 7 0
+wait 7
+folk fight
+expect kills 1

@@ -122,11 +122,12 @@ void ADSArea::House(const FFrame& F, double W, double D, double H, const TCHAR* 
 	{ const double Y = (I + 0.5) / 5, L = (Span - 1) * (1 - Y); const FVector P = bLong ? FVector(K * W / 2, 0, Wall + Rise * Y * 0.88) : FVector(0, K * D / 2, Wall + Rise * Y * 0.88); Box(F, bLong ? FVector(T, L, Rise / 5) : FVector(L, T, Rise / 5), P, WM, WC, false); }
 	Box(F, { 0.7, 0.7, 1.7 }, { W * 0.3, -D * 0.22, Wall + Rise + 0.1 }, TEXT("red_brick"), White, false);
 	Unit = -1;
+	auto Roll = [&](double Px, double Pz, double Hh, bool bAcross, FLinearColor C) { NewUnit(); Units[Unit].Room = Room; Units[Unit].RoomFrame = Frame; const FVector Sz(0.8, 1.86, Hh > 0.2 ? 0.14 : 0.06); Box(F, bAcross ? FVector(Sz.Y, Sz.X, Sz.Z) : Sz, { Px, Pz, Hh }, TEXT("damaged_plaster"), C, false); Unit = -1; };
 	auto Put = [&](const TCHAR* N, double X, double Z, double Yaw, double Big = 0) { NewUnit(); Units[Unit].Room = Room; Units[Unit].RoomFrame = Frame; Model(F, N, X, Z, Yaw, Big); Unit = -1; };
 	const double X = W / 2 - 0.8, Z = D / 2 - 0.8;
-	if (Furnish == TEXT("home")) { Put(TEXT("vintage_day_bed"), -X + 0.5, -Z + 0.4, 0, 2.1); Put(TEXT("barrel_stove"), W * 0.3, -Z + 0.1, 180); Put(TEXT("painted_wooden_table"), 2, 0, 0, 1.6); Put(TEXT("painted_wooden_chair_01"), 2.2, 1.2, 180); Put(TEXT("wooden_bookshelf_worn"), 0, -Z + 0.2, 0); Put(TEXT("sofa_02"), X - 0.3, 0.5, 90, 2.0); }
+	if (Furnish == TEXT("home")) { Put(TEXT("vintage_day_bed"), -X + 0.5, -Z + 0.4, 0, 2.1); Put(TEXT("barrel_stove"), W * 0.3, -Z + 0.1, 180); Put(TEXT("painted_wooden_table"), 2, 0, 0, 1.6); Put(TEXT("painted_wooden_chair_01"), 2.2, 1.2, 180); Put(TEXT("wooden_bookshelf_worn"), 0, -Z + 0.2, 0); Put(TEXT("sofa_02"), X - 0.3, 0.5, 90, 2.0); Roll(-3.6, -2.9, 0.05, false, FLinearColor(0.16, 0.17, 0.10)); Roll(-2.2, -2.9, 0.05, false, FLinearColor(0.20, 0.10, 0.08)); Roll(-5.6, 1.2, 0.05, true, FLinearColor(0.10, 0.13, 0.18)); Roll(-5.6, 2.8, 0.05, true, FLinearColor(0.22, 0.18, 0.12)); }          // bedrolls, where work.json has people sleep
 	else if (Furnish == TEXT("garage")) { Put(TEXT("metal_tool_chest"), X, -Z, 0); Put(TEXT("worn_metal_rack"), 0, -Z + 0.1, 0, 2.0); Put(TEXT("propane_tank"), -X, -Z, 0); Put(TEXT("rusted_wheel_rim_01"), X, 1, 20); }
-	else if (Furnish == TEXT("beds")) for (int32 I = 0; I < 3; ++I) Put(TEXT("old_bed_frame"), -X + 1 + I * (2 * X - 2) / 2, -Z + 0.6, 0, 2.0);
+	else if (Furnish == TEXT("beds")) for (int32 I = 0; I < 3; ++I) { const double Bx = -X + 1 + I * (2 * X - 2) / 2; Put(TEXT("old_bed_frame"), Bx, -Z + 0.6, 0, 2.0); Roll(Bx, -Z + 0.6, 0.38, false, FLinearColor(0.42, 0.38, 0.30)); }
 	else if (Furnish == TEXT("work")) { Put(TEXT("WoodenTable_01"), 0, -Z + 0.2, 0, 1.9); Put(TEXT("metal_tool_chest"), X, -Z, 0); }
 	else { Put(TEXT("WoodenTable_01"), -1, -Z + 0.6, 0, 1.7); Put(TEXT("electric_stove"), X, -Z + 0.1, 0); Put(TEXT("drawer_cabinet"), -X, 0.3, 90); }
 }
