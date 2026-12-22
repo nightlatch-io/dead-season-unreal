@@ -12,12 +12,15 @@ spot stash
 wait 0.5
 press interact
 expect menu stash
-press tabnext
-press alt
+pick Put all away
+press accept
 until 5 stash bolts 9
-press tabprev
+press aim
 wait 0.2
 pick Bolt
+press accept
+wait 0.3
+expect menu amount
 press accept
 wait 1
 until 5 pack bolts 1

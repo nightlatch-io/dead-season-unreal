@@ -36,7 +36,7 @@ protected:
 	virtual void NativeOnInitialized() override; virtual UWidget* NativeGetDesiredFocusTarget() const override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& G, const FKeyEvent& K) override; virtual FReply NativeOnKeyDown(const FGeometry& G, const FKeyEvent& K) override; virtual FReply NativeOnAnalogValueChanged(const FGeometry& G, const FAnalogInputEvent& K) override;
 private:
-	void Detail(const FDSMenu& M); void Hints(const FDSMenu& M); void OtherPane(const FDSMenu& M, int32 D);
+	void Detail(const FDSMenu& M); void Wire(const FDSMenu& M); friend class UDSLayer; void Hints(const FDSMenu& M); void OtherPane(const FDSMenu& M, int32 D);
 	UPROPERTY() TObjectPtr<class UOverlay> Root; UPROPERTY() TArray<TObjectPtr<UDSButton>> Buttons; UPROPERTY() TArray<TObjectPtr<UScrollBox>> Scrolls; UPROPERTY() TObjectPtr<UScrollBox> Side; UPROPERTY() TObjectPtr<class UHorizontalBox> Foot; UPROPERTY() TObjectPtr<UTextBlock> Help;
 	int32 Shown = -1; bool bPadWas = false; TArray<float> Offsets; int32 TabWas = -1;
 };
@@ -47,7 +47,7 @@ class UDSLayer : public UCommonUserWidget
 {
 	GENERATED_BODY()
 public:
-	void Sync(ADSWorld& W); UDSPage* Top() const { return Pages.Num() ? Pages.Last().Get() : nullptr; } bool MouseMoved();
+	void Sync(ADSWorld& W); UDSPage* Top() const { return Pages.Num() ? Pages.Last().Get() : nullptr; } bool MouseMoved(); bool Pressed() const;
 	static UTexture2D* Icon(const FString& Name);
 protected:
 	virtual void NativeOnInitialized() override;

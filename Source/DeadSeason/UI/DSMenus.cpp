@@ -9,7 +9,7 @@ void FDSMenus::Clamp()
 }
 void FDSMenus::Refresh()
 {
-	if (!Stack.Num()) return; FDSMenu& M = Stack.Last(); ++M.Version; const FDSRow* Was = M.On(); const FString Key = Was ? Was->Key : M.LastKey.FindRef(M.Tab); const int32 Pane = Was ? Was->Pane : 0;
+	bStale = false; if (!Stack.Num()) return; FDSMenu& M = Stack.Last(); ++M.Version; const FDSRow* Was = M.On(); const FString Key = Was ? Was->Key : M.LastKey.FindRef(M.Tab); const int32 Pane = Was ? Was->Pane : 0;
 	if (M.Fill) { const auto Fill = M.Fill; M.Rows.Reset(); Fill(M); }
 	if (!Key.IsEmpty()) if (const int32 I = M.Rows.IndexOfByPredicate([&](const FDSRow& R) { return R.Key == Key; }); I >= 0) M.Index = I;
 	// the thing itself is gone: stay in the same pane, on what took its place

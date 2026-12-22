@@ -120,7 +120,7 @@ void ADSWorld::Rumble(float P, float T) { APlayerController* PC = GetWorld()->Ge
 void ADSWorld::ClearPeople() { for (auto& P : People) if (P) P->Destroy(); People.Empty(); Player = nullptr; }
 void ADSWorld::Title() { bTitle = true; Net->Leave(); Menus.CloseAll(); S().NewGame(TEXT("sam")); S().bActive = false; S().Minute = 18.6 * 60; for (auto& B : S().Buildings) B.Value.Level = B.Value.Target = 2; S().RestoreWall(); LoadArea(TEXT("homestead")); OpenTitle(); }
 void ADSWorld::NewGame(const FString& Sid) { Menus.CloseAll(); S().NewGame(Sid); bTitle = false; LoadArea(TEXT("homestead")); Game->Save(TEXT("auto")); if (!Script && Game->Opt.bGuide) StartGuide(); Banner(TEXT("ASHBY HOLLOW"), TEXT("Build a wall before the dead find us."), 6); }
-bool ADSWorld::LoadGame(const FString& Slot) { Net->Leave(); if (!Game->Load(Slot)) { Toast(TEXT("That save can't be loaded."), TEXT("danger")); return false; } Menus.CloseAll(); bTitle = false; LoadArea(S().CurrentArea); return true; }
+bool ADSWorld::LoadGame(const FString& Slot) { Net->Leave(); if (!Game->Load(Slot)) { Toast(TEXT("That save can't be loaded."), TEXT("danger")); return false; } Menus.CloseAll(); bTitle = false; const bool bAt = S().bWhere; const FVector2D At = S().Where; LoadArea(S().CurrentArea); if (bAt && Player && FMath::Abs(At.X) < 200 && FMath::Abs(At.Y) < 200) { const FVector P = Area->Grid.Nearest(ToWorld(At)); const FVector Was = Player->GetActorLocation(); Player->SetActorLocation(FVector(P.X, P.Y, Was.Z)); CamAt = Player->GetActorLocation(); for (auto& F : People) if (F->Kind == EDSKind::Friend) F->SetActorLocation(Area->Grid.Nearest(CamAt + FVector(-180, 120, 0))); } return true; }
 void ADSWorld::LoadArea(const FString& Id)
 {
 	FJson D = Entry(TEXT("areas"), Id); if (!D) D = Entry(TEXT("areas"), TEXT("homestead"));
@@ -378,11 +378,11 @@ FDSGoal ADSWorld::Goal() const
 void ADSWorld::Tick(float Dt) { Super::Tick(Dt); APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (Script) { Script->Tick(*this, Dt); return; } In.Poll(PC, Dt); if (!In.bScripted) Step(FMath::Min(Dt, 0.05f)); }
 void ADSWorld::Step(float Dt)
 {
-	Net->Tick(Dt); Now += Dt; FadeIn = FMath::Max(0.f, FadeIn - Dt * 1.2f); HitFlash = FMath::Max(0.f, HitFlash - Dt * 2); Toasts.RemoveAll([this](const FDSToast& T) { return T.Until < Now; }); const bool bWas = Menus.Any(); ON_SCOPE_EXIT { if (Layer) Layer->Sync(*this); };
+	if (Player && !Player->bGone && !bTitle) { S().Where = ToData(Player->GetActorLocation()); S().bWhere = true; } Net->Tick(Dt); Now += Dt; FadeIn = FMath::Max(0.f, FadeIn - Dt * 1.2f); HitFlash = FMath::Max(0.f, HitFlash - Dt * 2); Toasts.RemoveAll([this](const FDSToast& T) { return T.Until < Now; }); const bool bWas = Menus.Any(); ON_SCOPE_EXIT { if (Layer) Layer->Sync(*this); };
 	if (bTitle && Now > 2) { static bool bOnce = false; if (!bOnce) { bOnce = true; FDSUpdate::Get().ReachedTitle(); if (!Script || FParse::Param(FCommandLine::Get(), TEXT("TryUpdate"))) FDSUpdate::Get().Start(Game->Opt.bUpdate); } }
 	if (!PendingArea.IsEmpty()) { const FString A = PendingArea; PendingArea.Empty(); Travel(A); }
 	if (In.bPadLost && !bWas && !bTitle) OpenPause();
-	if (bWas) { Menus.Run(); In.SwallowAll(); }
+	if (bWas) { Menus.Run(); if (Menus.bStale && !(Layer && Layer->Pressed())) Menus.Refresh(); In.SwallowAll(); }
 	else if (!bTitle && Player && !Player->bGone) { if (In.Hit(EDS::Pause)) OpenPause(); else if (In.Hit(EDS::Pack)) OpenPack(); else if (In.Hit(EDS::Journal)) OpenJournal(); if (Menus.Any()) In.SwallowAll(); }
 	const bool bOn = Net->On(), bGuest = Net->Guest(), bStop = !bOn && (Menus.Any() || bWas); for (auto& P : People) P->Freeze(bStop);
 	if (!bStop && !bTitle && Player && Area)

@@ -40,7 +40,7 @@ namespace DSLook
 	}
 	static UHorizontalBoxSlot* Put(UHorizontalBox* H, UWidget* W, FMargin P = FMargin(0), bool bFill = false, EVerticalAlignment V = VAlign_Center, float Share = 1) { UHorizontalBoxSlot* S = H->AddChildToHorizontalBox(W); S->SetPadding(P); S->SetVerticalAlignment(V); if (bFill) { FSlateChildSize Z(ESlateSizeRule::Fill); Z.Value = Share; S->SetSize(Z); } return S; }
 	static UVerticalBoxSlot* Put(UVerticalBox* B, UWidget* W, FMargin P = FMargin(0), bool bFill = false) { UVerticalBoxSlot* S = B->AddChildToVerticalBox(W); S->SetPadding(P); if (bFill) S->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); return S; }
-	static UWidget* Picture(UUserWidget* Of, const FString& Name, float Z, float Alpha = 1) { UTexture2D* T = UDSLayer::Icon(Name); if (!T) return nullptr; UImage* I = Make<UImage>(Of); I->SetBrushFromTexture(T); I->SetDesiredSizeOverride(FVector2D(Z, Z)); I->SetColorAndOpacity(FLinearColor(1, 1, 1, Alpha)); I->SetVisibility(ESlateVisibility::HitTestInvisible); return I; }
+	static UWidget* Picture(UUserWidget* Of, const FString& Name, float Z, float Alpha = 1) { UTexture2D* T = UDSLayer::Icon(Name); if (!T) return nullptr; UImage* I = Make<UImage>(Of); FSlateBrush B; B.SetResourceObject(T); B.ImageSize = FVector2D(Z, Z); B.DrawAs = ESlateBrushDrawType::Image; I->SetBrush(B); I->SetColorAndOpacity(FLinearColor(1, 1, 1, Alpha)); I->SetVisibility(ESlateVisibility::HitTestInvisible); return I; }
 	static UWidget* Bar(UUserWidget* Of, double F, const FLinearColor& C, float H = 6)
 	{
 		USizeBox* S = Make<USizeBox>(Of); S->SetHeightOverride(H); UProgressBar* P = Make<UProgressBar>(Of); FProgressBarStyle St; St.SetBackgroundImage(Box(FLinearColor(0.05f, 0.045f, 0.04f, 0.9f), None, 0, 2)).SetFillImage(Box(FLinearColor::White, None, 0, 2)); P->SetWidgetStyle(St); P->SetFillColorAndOpacity(C); P->SetPercent(float(FMath::Clamp(F, 0.0, 1.0))); S->AddChild(P); S->SetVisibility(ESlateVisibility::HitTestInvisible); return S;
@@ -68,9 +68,9 @@ void UDSButton::Fill(const FDSRow& R, bool bTile, bool bBig)
 	bTiled = bTile; bMark = R.bMark; const FLinearColor C = !R.bOn ? Faint : Or(R.Tint, Bone);
 	if (bTile)
 	{
-		USizeBox* S = Make<USizeBox>(this); S->SetHeightOverride(116); UOverlay* O = Make<UOverlay>(this); S->AddChild(O); auto Add = [&](UWidget* W, EHorizontalAlignment H, EVerticalAlignment V, FMargin P = FMargin(0)) { if (!W) return; UOverlaySlot* Sl = O->AddChildToOverlay(W); Sl->SetHorizontalAlignment(H); Sl->SetVerticalAlignment(V); Sl->SetPadding(P); };
+		USizeBox* S = Make<USizeBox>(this); S->SetHeightOverride(128); UOverlay* O = Make<UOverlay>(this); S->AddChild(O); auto Add = [&](UWidget* W, EHorizontalAlignment H, EVerticalAlignment V, FMargin P = FMargin(0)) { if (!W) return; UOverlaySlot* Sl = O->AddChildToOverlay(W); Sl->SetHorizontalAlignment(H); Sl->SetVerticalAlignment(V); Sl->SetPadding(P); };
 		UWidget* I = Picture(this, R.Icon, 62, R.bOn ? 1 : 0.45f); Add(I ? I : Text(this, R.Text.Left(1), 40, Faint, true), HAlign_Center, VAlign_Top, FMargin(0, 8, 0, 0)); Add(Text(this, R.Right, 19, FLinearColor(1, 0.94f, 0.82f)), HAlign_Right, VAlign_Top, FMargin(0, 2, 8, 0));
-		UTextBlock* N = Text(this, R.Text, 15, C); N->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis); N->SetJustification(ETextJustify::Center); Add(N, HAlign_Fill, VAlign_Bottom, FMargin(5, 0, 5, R.Bar >= 0 ? 13 : 7)); if (R.Bar >= 0) Add(Bar(this, R.Bar, Or(R.BarTint, Amber), 5), HAlign_Fill, VAlign_Bottom, FMargin(7, 0, 7, 5));
+		UTextBlock* N = Text(this, R.Text, 15, C, false, true); N->SetLineHeightPercentage(0.86f); N->SetJustification(ETextJustify::Center); Add(N, HAlign_Fill, VAlign_Bottom, FMargin(5, 0, 5, R.Bar >= 0 ? 13 : 7)); if (R.Bar >= 0) Add(Bar(this, R.Bar, Or(R.BarTint, Amber), 5), HAlign_Fill, VAlign_Bottom, FMargin(7, 0, 7, 5));
 		if (!R.Sub.IsEmpty()) Add(Text(this, R.Sub, 14, Or(R.BarTint, Amber)), HAlign_Left, VAlign_Top, FMargin(8, 4, 0, 0)); Plate->SetPadding(FMargin(1)); Plate->SetContent(S); Light(false); return;
 	}
 	UHorizontalBox* H = Make<UHorizontalBox>(this); if (UWidget* I = Picture(this, R.Icon, R.Sub.IsEmpty() && !R.Chips.Num() ? 32 : 46, R.bOn ? 1 : 0.5f)) Put(H, I, FMargin(0, 0, 14, 0));
@@ -106,7 +106,7 @@ void UDSPage::Show(const FDSMenu& M, const FString& Tip)
 	{
 		const FDSPane Pn = M.Panes.IsValidIndex(P) ? M.Panes[P] : FDSPane(); UVerticalBox* Col = Make<UVerticalBox>(this);
 		if (!Pn.Title.IsEmpty()) { UHorizontalBox* H = Make<UHorizontalBox>(this); Put(H, Text(this, Pn.Title, 23, Amber, true), FMargin(0), true); Put(H, Text(this, Pn.Note, 17, Pn.Bar > 1 ? Bad : Faint * 1.5f)); Put(Col, H, FMargin(4, 0, 4, 4)); if (Pn.Bar >= 0) Put(Col, Bar(this, Pn.Bar, Pn.Bar > 0.95 ? Bad : Amber), FMargin(4, 0, 4, 6)); }
-		UScrollBox* S = Make<UScrollBox>(this); S->SetScrollBarVisibility(ESlateVisibility::HitTestInvisible); S->SetScrollbarThickness(FVector2D(5, 5)); S->SetNavigationDestination(EDescendantScrollDestination::IntoView); Scrolls.Add(S); Put(Col, S, FMargin(0), bFull || !M.bPopup);
+		UScrollBox* S = Make<UScrollBox>(this); S->SetScrollBarVisibility(ESlateVisibility::HitTestInvisible); S->SetScrollbarThickness(FVector2D(5, 5)); S->SetNavigationDestination(EDescendantScrollDestination::IntoView); Scrolls.Add(S); if (M.bPopup) { USizeBox* Cap = Make<USizeBox>(this); Cap->SetMaxDesiredHeight(560); Cap->AddChild(S); Put(Col, Cap); } else Put(Col, S, FMargin(0), true);       // a long pop-out scrolls inside its box
 		UUniformGridPanel* Grid = nullptr; int32 K = 0; TArray<int32> Mine;
 		for (int32 I = 0; I < M.Rows.Num(); ++I)
 		{
@@ -117,12 +117,25 @@ void UDSPage::Show(const FDSMenu& M, const FString& Tip)
 			else { S->AddChild(B); Cast<UScrollBoxSlot>(B->Slot)->SetPadding(FMargin(2, 3, 12, 3)); }
 		}
 		if (!Mine.Num() && !Pn.Empty.IsEmpty()) S->AddChild(Text(this, Pn.Empty, 19, Faint * 1.3f, false, true));
-		if (Mine.Num() > 1 && Pn.Columns == 1) { Buttons[Mine[0]]->SetNavigationRuleExplicit(EUINavigation::Up, Buttons[Mine.Last()]); Buttons[Mine.Last()]->SetNavigationRuleExplicit(EUINavigation::Down, Buttons[Mine[0]]); }       // round the ends
 		Put(Mid, Col, FMargin(P ? 18 : 0, 0, 0, 0), true, VAlign_Fill, float(Pn.Share));
 	}
+	Wire(M);
 	if (M.bDetail) { USizeBox* Ds = Make<USizeBox>(this); Ds->SetWidthOverride(430); UBorder* B = Make<UBorder>(this); B->SetBrush(Box(Well, Edge, 1)); B->SetPadding(FMargin(20, 16)); Side = Make<UScrollBox>(this); Side->SetScrollbarThickness(FVector2D(5, 5)); B->SetContent(Side); Ds->AddChild(B); Put(Mid, Ds, FMargin(18, 0, 0, 0), false, VAlign_Fill); }
 	Help = Text(this, FString(), 18, Bone * 0.85f, false, true); Put(V, Help, FMargin(2, 12, 0, 0)); Foot = Make<UHorizontalBox>(this); Put(V, Foot, FMargin(0, 12, 0, 0));
 	for (int32 I = 0; I < Scrolls.Num() && I < Offsets.Num(); ++I) Scrolls[I]->SetScrollOffset(Offsets[I]);
+}
+/** Where each direction leads from every button, so no press is ever a dead end: rows wrap round, short lines catch what falls past them, and the sides lead into each other. */
+void UDSPage::Wire(const FDSMenu& M)
+{
+	const int32 Np = FMath::Max(1, M.Panes.Num()); TArray<TArray<TArray<int32>>> P; P.SetNum(Np); bool bNew = true;
+	for (int32 K = 0; K < Np; ++K) { const int32 Cols = M.Panes.IsValidIndex(K) ? FMath::Max(1, M.Panes[K].Columns) : 1; bNew = true; for (int32 I = 0; I < M.Rows.Num(); ++I) { if (FMath::Clamp(M.Rows[I].Pane, 0, Np - 1) != K) continue; if (M.Rows[I].bHead) { bNew = true; continue; } if (bNew || P[K].Last().Num() >= Cols) P[K].AddDefaulted(); bNew = false; P[K].Last().Add(I); } }
+	for (int32 K = 0; K < Np; ++K) for (int32 L = 0; L < P[K].Num(); ++L) for (int32 C = 0; C < P[K][L].Num(); ++C)
+	{
+		UDSButton* B = Buttons[P[K][L][C]]; if (!B) continue; const int32 N = P[K].Num(); auto Line = [&](int32 Ln) { const TArray<int32>& X = P[K][(Ln + N) % N]; return Buttons[X[FMath::Min(C, X.Num() - 1)]].Get(); }; B->SetNavigationRuleExplicit(EUINavigation::Up, Line(L - 1)); B->SetNavigationRuleExplicit(EUINavigation::Down, Line(L + 1)); if (M.Rows[P[K][L][C]].Slide) continue;
+		auto Side2 = [&](int32 D) -> UDSButton* { for (int32 Q = K + D; Q >= 0 && Q < Np; Q += D) if (P[Q].Num()) { const TArray<int32>& X = P[Q][FMath::Min(L, P[Q].Num() - 1)]; return Buttons[D > 0 ? X[0] : X.Last()]; } return nullptr; };
+		UDSButton* Lf = C > 0 ? Buttons[P[K][L][C - 1]].Get() : Side2(-1); UDSButton* Rt = C + 1 < P[K][L].Num() ? Buttons[P[K][L][C + 1]].Get() : Side2(1); const bool bGrid = P[K][L].Num() > 1 || (M.Panes.IsValidIndex(K) && M.Panes[K].Columns > 1);
+		if (!Lf && bGrid && Np == 1) Lf = Buttons[P[K][(L + N - 1) % N].Last()]; if (!Rt && bGrid && Np == 1) Rt = Buttons[P[K][(L + 1) % N][0]]; if (Lf) B->SetNavigationRuleExplicit(EUINavigation::Left, Lf); else B->SetNavigationRuleBase(EUINavigation::Left, EUINavigationRule::Stop); if (Rt) B->SetNavigationRuleExplicit(EUINavigation::Right, Rt); else B->SetNavigationRuleBase(EUINavigation::Right, EUINavigationRule::Stop);
+	}
 }
 void UDSPage::Detail(const FDSMenu& M)
 {
@@ -171,10 +184,20 @@ FReply UDSPage::NativeOnAnalogValueChanged(const FGeometry& G, const FAnalogInpu
 }
 
 // ---------------------------------------------------------------- all of them
+/** A picture from a file with smaller copies of itself, so it stays clean at any size. */
+static UTexture2D* Smooth(const FString& File)
+{
+	FImage Im; if (!FImageUtils::LoadImage(*File, Im)) return nullptr; Im.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); UTexture2D* T = UTexture2D::CreateTransient(Im.SizeX, Im.SizeY, PF_B8G8R8A8); if (!T) return nullptr; T->bNotOfflineProcessed = true; T->SRGB = true; T->Filter = TF_Trilinear; T->LODGroup = TEXTUREGROUP_UI; T->NeverStream = true;
+	auto& Mips = T->GetPlatformData()->Mips; int32 W = Im.SizeX, H = Im.SizeY; for (int32 L = 0; W >= 8 && H >= 8; ++L, W /= 2, H /= 2)
+	{
+		FImage At; if (L) Im.ResizeTo(At, W, H, ERawImageFormat::BGRA8, EGammaSpace::sRGB); const FImage& Use = L ? At : Im; if (L) Mips.Add(new FTexture2DMipMap(W, H, 1)); FTexture2DMipMap& M = Mips[L]; M.BulkData.Lock(LOCK_READ_WRITE); void* To = M.BulkData.Realloc(Use.RawData.Num()); FMemory::Memcpy(To, Use.RawData.GetData(), Use.RawData.Num()); M.BulkData.Unlock();
+	}
+	T->UpdateResource(); return T;
+}
 UTexture2D* UDSLayer::Icon(const FString& Name)
 {
 	static TMap<FString, TStrongObjectPtr<UTexture2D>> Got; if (Name.IsEmpty()) return nullptr; if (const auto* T = Got.Find(Name)) return T->Get(); const FString File = FPaths::ProjectContentDir() / TEXT("Icons") / FPaths::GetCleanFilename(Name) + TEXT(".png");
-	UTexture2D* T = FApp::CanEverRender() && IFileManager::Get().FileExists(*File) ? FImageUtils::ImportFileAsTexture2D(File) : nullptr; Got.Add(Name, TStrongObjectPtr<UTexture2D>(T)); return T;
+	UTexture2D* T = FApp::CanEverRender() && IFileManager::Get().FileExists(*File) ? Smooth(File) : nullptr; Got.Add(Name, TStrongObjectPtr<UTexture2D>(T)); return T;
 }
 void UDSLayer::NativeOnInitialized()
 {
@@ -182,6 +205,7 @@ void UDSLayer::NativeOnInitialized()
 	const TSharedRef<FNavigationConfig> C = MakeShared<FNavigationConfig>(); C->bTabNavigation = false; C->KeyEventRules.Add(EKeys::W, EUINavigation::Up); C->KeyEventRules.Add(EKeys::S, EUINavigation::Down); C->KeyEventRules.Add(EKeys::A, EUINavigation::Left); C->KeyEventRules.Add(EKeys::D, EUINavigation::Right); FSlateApplication::Get().SetNavigationConfig(C);
 }
 bool UDSLayer::MouseMoved() { const FVector2D P(FSlateApplication::Get().GetCursorPos()); const bool b = FVector2D::Distance(P, Cursor) > 2; Cursor = P; return b; }
+bool UDSLayer::Pressed() const { const UDSPage* P = Top(); return P && P->Buttons.ContainsByPredicate([](const auto& B) { return B && B->IsPressed(); }); }
 void UDSLayer::Sync(ADSWorld& W)
 {
 	const TArray<FDSMenu>& L = W.Menus.All(); const bool bHad = Pages.Num() > 0;

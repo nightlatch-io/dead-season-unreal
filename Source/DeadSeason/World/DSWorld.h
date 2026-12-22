@@ -30,6 +30,9 @@ public:
 	void Use(int32 Spot); void OpenLoot(int32 Spot); void Toast(const FString& T, const FString& Kind = TEXT("info")); void Banner(const FString& T, const FString& Sub, double Secs); void Play(const TCHAR* Name, const FVector* At = nullptr, float Vol = 1);
 	// screens
 	void OpenTitle(); void OpenPause(); void OpenPack(); void OpenJournal(); void OpenPlans(); void OpenStash(); void OpenTravel(); void OpenOptions(); void OpenSlots(bool bSave); void OpenDeath(); void OpenNote(const FString& T, const FString& Body); void OpenNewGame(); void OpenCredits(); void OpenMods();
+	// pop-outs and what they do
+	void OpenConfirm(const FString& T, const FString& Body, const FString& Yes, TFunction<void()> Do); void OpenAmount(const FString& T, const FString& Icon, int32 Max, const FString& Verb, TFunction<void(int32)> Do); void OpenItem(const FDSStack& What); void OpenGive(const FDSStack& What, bool bAtHand); void OpenGear(const FString& Id); void OpenJobs(const FString& Id); void OpenWho(const FString& Job);
+	bool GiveJob(const FString& Id, const FString& Job); void PutAway(const FDSStack& What, int32 N); void DropFrom(const FDSStack& What, int32 N); void RearmFriend(const FString& Id); TArray<FString> Nearby() const;
 	FDSState& S() const; FJson AreaDef() const { return Area ? Area->Def : nullptr; } bool Home() const; bool WallUp() const;
 	UPROPERTY() TObjectPtr<UDSGame> Game; UPROPERTY() TObjectPtr<ADSArea> Area; UPROPERTY() TObjectPtr<ADSPerson> Player; UPROPERTY() TArray<TObjectPtr<ADSPerson>> People; UPROPERTY() TObjectPtr<ACameraActor> Camera;
 	UPROPERTY() TObjectPtr<class UDSLayer> Layer; FDSInput In; FDSMenus Menus; TArray<FDSToast> Toasts; FString BannerText, BannerSub; double BannerUntil = 0, Now = 0; int32 NearSpot = -1; double Stamina = 100, SearchT = -1, SearchLen = 1; bool bHoldSearch = false, bTitle = true, bNearFire = false, bRaid = false; int32 RaidLeft = 0; float FadeIn = 1, HitFlash = 0; double ReloadT = 0, ReloadLen = 1;

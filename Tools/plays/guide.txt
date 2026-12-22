@@ -38,18 +38,14 @@ expect menu pack
 wait 2.6
 step 7
 shot g_pack
-press accept
-wait 0.2
-press down
-press accept
-wait 0.2
-press down
+pick Water
 press accept
 wait 2.6
 step 8
 press tabnext
-press down
-press down
+wait 0.2
+shot g_weapon
+pick Ash Bat
 press accept
 wait 2.6
 step 9

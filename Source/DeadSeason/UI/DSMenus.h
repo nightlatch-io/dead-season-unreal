@@ -26,6 +26,7 @@ class FDSMenus
 {
 public:
 	void Open(FDSMenu M); void Close(); void CloseAll(); bool Any() const { return Stack.Num() > 0; } FDSMenu* Top() { return Stack.Num() ? &Stack.Last() : nullptr; } const FDSMenu* Top() const { return Stack.Num() ? &Stack.Last() : nullptr; }
+	bool bStale = false;       // news came from the host: shown as soon as no button is held down, so a press is never lost
 	void Refresh(); void SetTab(int32 T); void Focus(int32 MenuId, int32 Row);
 	/** What the player pressed, carried out at the start of the next step so nothing changes under Unreal's feet. */
 	void Ask(int32 MenuId, TFunction<void()> F) { Asked.Emplace(MenuId, MoveTemp(F)); } void Run();

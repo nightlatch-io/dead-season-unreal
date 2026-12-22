@@ -24,7 +24,7 @@ FString FDSGuide::Text(bool P) const
 	case Search: return FString::Printf(TEXT("Stand by the bag and press %s. Take what's inside."), *K(EDS::Interact));
 	case Pack: return FString::Printf(TEXT("Open it with %s."), *K(EDS::Pack));
 	case Use: return FString::Printf(TEXT("Pick the water or food and press %s."), *K(EDS::Accept));
-	case Weapons: return FString::Printf(TEXT("Press %s for Weapons, pick the %s and press %s."), *K(EDS::TabNext), *ItemName(Gift).ToLower(), *K(EDS::Accept));
+	case Weapons: return FString::Printf(TEXT("Press %s for Gear, pick the %s and press %s."), *K(EDS::TabNext), *ItemName(Gift).ToLower(), *K(EDS::Accept));
 	case ClosePack: return FString::Printf(TEXT("Press %s."), *K(EDS::Back));
 	case Swing: return FString::Printf(TEXT("Attack with %s. Try it a few times."), *K(EDS::Attack));
 	case Dodge: return FString::Printf(TEXT("Press %s to dodge out of reach."), *K(EDS::Dodge));

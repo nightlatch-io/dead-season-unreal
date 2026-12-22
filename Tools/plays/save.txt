@@ -1,0 +1,42 @@
+# saving and loading: you come back where you stood, with a question before anything is lost
+wait 0.5
+new sam
+wait 0.5
+tp 12 9
+wait 0.3
+expect at 12 9
+press pause
+wait 0.2
+pick Save
+press accept
+wait 0.3
+press accept
+wait 0.6
+press back
+press back
+expect menu none
+tp -8 16
+wait 0.3
+press pause
+wait 0.2
+pick Load
+press accept
+wait 0.3
+pick Slot 1
+press accept
+wait 0.3
+expect menu confirm
+expect row No
+press down
+press accept
+wait 1.5
+expect menu none
+expect at 12 9
+press pause
+wait 0.2
+pick Save
+press accept
+wait 0.3
+press accept
+wait 0.3
+say saved over

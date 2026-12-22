@@ -8,3 +8,7 @@
 - **Narration**: a generated voice, not an actor. Made with Kokoro-82M (Apache 2.0) through kokoro-onnx (MIT) by `Tools/make_voice.py`.
 
 Unreal® is a trademark or registered trademark of Epic Games, Inc.
+
+## Menu icons
+
+`Content/Icons/`: game-icons.net, by Lorc, Delapouite, Skoll, Sbed, Carl Olsen and Zeromancer. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Resized and outlined.

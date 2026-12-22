@@ -45,6 +45,7 @@ public:
 	int32 Kills = 0, Nights = 0, Deaths = 0;
 	TArray<double> WallDamage; FDSWallLine Wall;
 	FString CurrentArea = TEXT("homestead"), Player, Tracked;          // the task the player chose to follow, if any
+	FVector2D Where = FVector2D::ZeroVector; bool bWhere = false;          // where the player stood when this was saved
 	FDSReport LastReport; TArray<FDSReport> Reports; FRandomStream Rand;
 
 	// -- events
