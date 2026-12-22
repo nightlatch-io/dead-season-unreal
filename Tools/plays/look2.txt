@@ -1,0 +1,32 @@
+wait 1
+new sam
+wait 0.5
+close
+level palisade 2
+hour 10
+tp 6 12
+wait 2.5
+perf0
+wait 2
+perf yard
+shot yard
+hour 18.2
+wait 1.5
+shot yard_dusk
+area outskirts
+hour 14
+weather overcast
+wait 2.5
+perf0
+wait 2
+perf route9
+shot road
+tp 14 20
+wait 2
+shot road2
+spot container
+wait 1.5
+say box
+press interact
+wait 3
+shot loot

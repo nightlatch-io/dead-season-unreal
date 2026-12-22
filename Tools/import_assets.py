@@ -63,28 +63,78 @@ def fresh(name):
     path = "/Game/Materials/" + name
     if EAL.does_asset_exist(path):
         if not FORCE: return None
-        EAL.delete_asset(path)
+        m = unreal.load_asset(path); MEL.delete_all_material_expressions(m); return m      # rebuilt in place, so its instances keep their parent
     return TOOLS.create_asset(name, "/Game/Materials", unreal.Material, unreal.MaterialFactoryNew())
 def done(m): MEL.recompile_material(m); EAL.save_loaded_asset(m, False)
 
-def materials():
+U = unreal.MaterialUsage
+def usable(m, *uses):
+    for u in uses: MEL.set_base_material_usage(m, u, True)
+def weather():       # shared by every material: how much snow lies on things that face up
+    path = "/Game/Materials/MPC_World"
+    if EAL.does_asset_exist(path): return unreal.load_asset(path)
+    c = TOOLS.create_asset("MPC_World", "/Game/Materials", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    k = unreal.CollectionScalarParameter(); k.set_editor_property("parameter_name", "Snow"); k.set_editor_property("default_value", 0.0)
+    c.set_editor_property("scalar_parameters", [k]); EAL.save_loaded_asset(c, False); return c
+def scalar(m, name, v, x, y): return node(m, "ScalarParameter", x, y, parameter_name=name, default_value=v)
+def op(m, cls, a, b, x, y, ao="", bo=""): n = node(m, cls, x, y); link(a, ao, n, "A"); link(b, bo, n, "B"); return n
+def mix(m, a, b, t, x, y, ao="", bo="", to=""): n = op(m, "LinearInterpolate", a, b, x, y, ao, bo); link(t, to, n, "Alpha"); return n
+def snowy(m, base, bo=""):
+    up = node(m, "ComponentMask", 0, 900, r=False, g=False, b=True, a=False); link(node(m, "VertexNormalWS", -200, 900), "", up, "")
+    top = node(m, "Saturate", 300, 900); link(op(m, "Multiply", op(m, "Subtract", up, node(m, "Constant", 0, 1000, r=0.45), 150, 900), node(m, "Constant", 150, 1000, r=3.0), 220, 900), "", top, "")
+    s = node(m, "CollectionParameter", 0, 1100, collection=weather(), parameter_name="Snow")
+    k = op(m, "Multiply", op(m, "Multiply", top, s, 400, 950), scalar(m, "TakesSnow", 1.0, 300, 1100), 500, 950)
+    return mix(m, base, node(m, "Constant3Vector", 300, 700, constant=unreal.LinearColor(0.72, 0.76, 0.82, 1)), k, 600, 500, bo)
+def cutout(m, alpha=None):       # masked twin with a dithered Fade, for leaves, hair and whatever stands in front of the player
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); m.set_editor_property("two_sided", True)
+    f = node(m, "MaterialFunctionCall", 300, 1300); f.set_material_function(unreal.load_asset("/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA"))
+    link(scalar(m, "Fade", 1.0, 100, 1300), "", f, str(MEL.get_material_expression_input_names(f)[0])); o = str(MEL.get_material_expression_output_names(f)[0])
+    if alpha: x = op(m, "Multiply", f, alpha, 500, 1300, o); out(x, "", P.MP_OPACITY_MASK)
+    else: out(f, o, P.MP_OPACITY_MASK)
+
+def surface_material(name, cut):      # tiles by world position, so any box or terrain can wear it
+    m = fresh(name)
+    if not m: return
     d, n, a = (texture("weathered_planks", p) for p in ("diff", "nor", "arm"))
-    m = fresh("M_Surface")      # tiles by world position, so any box or terrain can wear it
-    if m:
-        F = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"; T = unreal.MaterialSamplerType
-        size = node(m, "ScalarParameter", -1200, 400, parameter_name="Size", default_value=200.0)
-        def tri(fn, pname, tex, st, y):
-            t = node(m, "TextureObjectParameter", -1000, y, parameter_name=pname, texture=tex, sampler_type=st)
-            f = node(m, "MaterialFunctionCall", -650, y); f.set_material_function(unreal.load_asset(F + fn))
-            names = [str(x) for x in MEL.get_material_expression_input_names(f)]
-            link(t, "", f, names[0]); link(size, "", f, names[1]); return f, [str(x) for x in MEL.get_material_expression_output_names(f)]
-        c, co = tri("WorldAlignedTexture", "Color", d, T.SAMPLERTYPE_COLOR, 0); r, ro = tri("WorldAlignedTexture", "ARM", a, T.SAMPLERTYPE_MASKS, 300)
-        w, wo = tri("WorldAlignedNormal", "Normal", n, T.SAMPLERTYPE_NORMAL, 600); say(f"surface outputs {co} {wo}")
-        tint = node(m, "VectorParameter", -650, -250, parameter_name="Tint", default_value=unreal.LinearColor(1, 1, 1, 1))
-        mul = node(m, "Multiply", -250, -50); link(c, co[-1], mul, "A"); link(tint, "", mul, "B"); out(mul, "", P.MP_BASE_COLOR)
-        for ch, prop in (("r", P.MP_AMBIENT_OCCLUSION), ("g", P.MP_ROUGHNESS), ("b", P.MP_METALLIC)):
-            k = node(m, "ComponentMask", -250, 250, r=ch == "r", g=ch == "g", b=ch == "b", a=False); link(r, ro[-1], k, ""); out(k, "", prop)
-        out(w, wo[-1], P.MP_NORMAL); done(m)
+    F = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"; T = unreal.MaterialSamplerType
+    size = scalar(m, "Size", 200.0, -1200, 400)
+    def tri(fn, pname, tex, st, y):
+        t = node(m, "TextureObjectParameter", -1000, y, parameter_name=pname, texture=tex, sampler_type=st)
+        f = node(m, "MaterialFunctionCall", -650, y); f.set_material_function(unreal.load_asset(F + fn))
+        names = [str(x) for x in MEL.get_material_expression_input_names(f)]
+        link(t, "", f, names[0]); link(size, "", f, names[1]); return f, [str(x) for x in MEL.get_material_expression_output_names(f)]
+    c, co = tri("WorldAlignedTexture", "Color", d, T.SAMPLERTYPE_COLOR, 0); r, ro = tri("WorldAlignedTexture", "ARM", a, T.SAMPLERTYPE_MASKS, 300)
+    w, wo = tri("WorldAlignedNormal", "Normal", n, T.SAMPLERTYPE_NORMAL, 600)
+    tint = node(m, "VectorParameter", -650, -250, parameter_name="Tint", default_value=unreal.LinearColor(1, 1, 1, 1))
+    out(snowy(m, op(m, "Multiply", c, tint, -250, -50, co[-1])), "", P.MP_BASE_COLOR)
+    for ch, prop in (("r", P.MP_AMBIENT_OCCLUSION), ("g", P.MP_ROUGHNESS), ("b", P.MP_METALLIC)):
+        k = node(m, "ComponentMask", -250, 250, r=ch == "r", g=ch == "g", b=ch == "b", a=False); link(r, ro[-1], k, ""); out(k, "", prop)
+    out(w, wo[-1], P.MP_NORMAL)
+    if cut: cutout(m)
+    usable(m, U.MATUSAGE_INSTANCED_STATIC_MESHES); done(m)
+
+def model_material(name, cut, leaf=False):        # every imported model wears an instance of this
+    m = fresh(name)
+    if not m: return
+    T = unreal.MaterialSamplerType
+    def tex(pname, t, st, y): return node(m, "TextureSampleParameter2D", -900, y, parameter_name=pname, texture=t, sampler_type=st)
+    c = tex("Color", texture("weathered_planks", "diff"), T.SAMPLERTYPE_COLOR, 0); r = tex("RM", texture("weathered_planks", "arm"), T.SAMPLERTYPE_MASKS, 300)
+    n = tex("Normal", unreal.load_asset("/Engine/EngineMaterials/DefaultNormal"), T.SAMPLERTYPE_NORMAL, 600)
+    tint = node(m, "VectorParameter", -900, -250, parameter_name="Tint", default_value=unreal.LinearColor(1, 1, 1, 1)); base = snowy(m, op(m, "Multiply", c, tint, -500, 0, "RGB"))
+    out(base, "", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); use = scalar(m, "UseRM", 0.0, -900, 500)
+    out(mix(m, scalar(m, "Rough", 0.85, -700, 400), r, use, -400, 300, "", "G"), "", P.MP_ROUGHNESS)
+    out(op(m, "Multiply", r, scalar(m, "Metal", 0.0, -700, 550), -400, 500, "B"), "", P.MP_METALLIC)
+    glow = op(m, "Multiply", c, scalar(m, "Glow", 0.0, -700, 800), -400, 750, "RGB"); hit = op(m, "Multiply", node(m, "Constant3Vector", -700, 900, constant=unreal.LinearColor(0.9, 0.12, 0.06, 1)), scalar(m, "Flash", 0.0, -700, 1000), -400, 900)
+    out(op(m, "Add", glow, hit, -200, 800), "", P.MP_EMISSIVE_COLOR)
+    if leaf: m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); out(op(m, "Multiply", base, scalar(m, "Through", 0.9, -300, 1050), 0, 1050), "", P.MP_SUBSURFACE_COLOR)      # light passes through leaves
+    if cut: cutout(m, mix(m, node(m, "Constant", -400, 1300, r=1.0), c, scalar(m, "UseAlpha", 0.0, -600, 1400), -200, 1300, "", "A"))
+    usable(m, U.MATUSAGE_INSTANCED_STATIC_MESHES, U.MATUSAGE_SKELETAL_MESH); done(m)
+
+def materials():
+    weather()
+    for n, c in (("M_Surface", False), ("M_SurfaceCut", True)): surface_material(n, c)
+    for n, c in (("M_Model", False), ("M_ModelCut", True)): model_material(n, c)
+    model_material("M_ModelLeaf", True, True)
     for name, blend, lit in (("M_Flat", unreal.BlendMode.BLEND_OPAQUE, True), ("M_Ghost", unreal.BlendMode.BLEND_TRANSLUCENT, False), ("M_Glow", unreal.BlendMode.BLEND_ADDITIVE, False)):
         m = fresh(name)
         if not m: continue
@@ -148,6 +198,43 @@ def anims():
     if len(got) < len(ANIMS): fail("some animations were not retargeted")
 
 t0 = time.time(); unreal.load_module("StaticMeshEditor")   # not loaded by itself without a window
+def looks():         # imported models each bring their own full material: give them light instances of the two shared ones instead
+    solid, cut = (unreal.load_asset("/Game/Materials/" + n) for n in ("M_Model", "M_ModelCut")); leaf = unreal.load_asset("/Game/Materials/M_ModelLeaf"); made = kept = 0; left = []; leaves = 0
+    for root, cls, prop in (("/Game/Props", unreal.StaticMesh, "static_materials"), ("/Game/Trees", unreal.StaticMesh, "static_materials"), ("/Game/People", unreal.SkeletalMesh, "materials")):
+        for mesh in find(root, cls):
+            group = mesh.get_path_name().split("/")[3]; slots = list(mesh.get_editor_property(prop)); changed = False
+            for at, s in enumerate(slots):
+                old = s.get_editor_property("material_interface")
+                if not isinstance(old, unreal.Material): continue
+                t = {}
+                for x in MEL.get_used_textures(old):
+                    k = x.get_name().lower()
+                    if x.get_path_name().startswith("/Game"): t["Normal" if "nor_gl" in k or "norm" in k else "RM" if any(w in k for w in ("rough", "metal", "_arm")) else "Color"] = x
+                blend = old.get_editor_property("blend_mode"); leafy = group.startswith(("tuft_", "bush_")); masked = blend == unreal.BlendMode.BLEND_MASKED or leafy
+                if "Color" not in t or (blend == unreal.BlendMode.BLEND_TRANSLUCENT and not leafy): kept += 1; continue
+                name = "MI_" + old.get_name(); folder = "/Game/Looks/" + group; path = f"{folder}/{name}"
+                i = unreal.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                MEL.set_material_instance_parent(i, cut if masked else solid)
+                for k, x in t.items(): MEL.set_material_instance_texture_parameter_value(i, k, x)
+                n = old.get_name(); rm = t["RM"].get_name().lower() if "RM" in t else ""
+                v = {"UseRM": float(bool(rm)), "Metal": float("metal" in rm or "_arm" in rm), "UseAlpha": float(masked), "Rough": 0.25 if "eye" in n and "brow" not in n else 0.62 if n == "skin" else 0.88, "TakesSnow": float("People" not in root)}
+                for k, x in v.items():
+                    if k != "UseAlpha" or masked: MEL.set_material_instance_scalar_parameter_value(i, k, x)
+                MEL.update_material_instance(i); EAL.save_loaded_asset(i, False); s.set_editor_property("material_interface", i); slots[at] = s; changed = True          # a slot is a copy: put it back; made += 1
+            if changed: mesh.modify(); mesh.set_editor_property(prop, slots); EAL.save_loaded_asset(mesh, False)
+    BRIGHT = {"tuft_": (2.3, 2.1, 1.5), "bush_": (2.0, 1.9, 1.5)}       # autumn-dry and light enough to read from above
+    for p in EAL.list_assets("/Game/Looks", True):
+        i = unreal.load_asset(p.split(".")[0]); g = p.split("/")[3]
+        if g in ("fern_02", "shrub_03", "shrub_sorrel_01", "weed_plant_02") or g.startswith(("tuft_", "bush_")) or (EAL.does_directory_exist("/Game/Trees/" + g) and i.get_editor_property("parent").get_name() != "M_Model"):
+            if i.get_editor_property("parent").get_name() != "M_ModelLeaf": MEL.set_material_instance_parent(i, leaf)
+            t = next((v for k, v in BRIGHT.items() if g.startswith(k)), (1.25, 1.15, 0.95)); MEL.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(*t, 1)); MEL.update_material_instance(i); EAL.save_loaded_asset(i, False); leaves += 1
+    say(f"{leaves} leaf materials")
+    for root, cls, prop in (("/Game/Props", unreal.StaticMesh, "static_materials"), ("/Game/People", unreal.SkeletalMesh, "materials")):
+        for mesh in find(root, cls):
+            for s in mesh.get_editor_property(prop):
+                if isinstance(s.get_editor_property("material_interface"), unreal.Material): left.append(f"{mesh.get_name()}/{s.get_editor_property('material_interface').get_name()}")
+    say("still their own: " + ", ".join(left)); say(f"looks: {made} instances made, {kept} own materials kept")
+
 def step(name, fn):
     if want(name):
         s = time.time()
@@ -156,10 +243,14 @@ def step(name, fn):
         say(f"STEP {name} {time.time() - s:.0f}s")
 def props():
     for n in LIST["models_1k"]:
+        if n in TUFTS.values(): continue          # only used in clumps
         try: static("Props", n, f"{RAW}/polyhaven/{n}/{n}.gltf", 16000)
         except Exception as e: fail(f"prop {n}: {e}")
+TUFTS = {"tuft_tall": "grass_medium_01", "tuft_mid": "grass_medium_02", "tuft_low": "grass_medium_01", "bush_dry": "wild_rooibos_bush", "bush_big": "wild_rooibos_bush"}
+def tufts():
+    for n, src in TUFTS.items(): static("Props", n, f"{RAW}/polyhaven/{src}/{n}.gltf", 14000)
 def trees():
     for n in LIST["trees_1k"]:
         f = f"{RAW}/polyhaven/{n}/{n}_thin.gltf"; static("Trees", n, f if os.path.exists(f) else f.replace("_thin", ""), 110000)
-for nm, fn in (("materials", materials), ("surfaces", surfaces), ("props", props), ("trees", trees), ("people", people), ("anims", anims)): step(nm, fn)
+for nm, fn in (("materials", materials), ("surfaces", surfaces), ("props", props), ("tufts", tufts), ("trees", trees), ("people", people), ("anims", anims), ("looks", looks)): step(nm, fn)
 say(f"DONE {time.time() - t0:.0f}s, {len(bad)} problems"); [say("PROBLEM " + b[:400]) for b in bad]

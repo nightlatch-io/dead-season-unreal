@@ -8,6 +8,6 @@ public class DeadSeason : ModuleRules
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json", "JsonUtilities",
-			"NavigationSystem", "AIModule", "UMG", "Slate", "SlateCore", "ProceduralMeshComponent", "RHI", "RenderCore" });
+			"NavigationSystem", "AIModule", "UMG", "Slate", "SlateCore", "ProceduralMeshComponent", "RHI", "RenderCore", "AssetRegistry" });
 	}
 }

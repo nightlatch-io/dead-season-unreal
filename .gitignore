@@ -14,8 +14,12 @@ Makefile
 # Built by Tools/import.sh
 Content/Characters/
 Content/Props/
+Content/Looks/
 Content/Trees/
 Content/Surfaces/
 Content/People/
 Content/Anims/
 Content/Materials/
+Content/Collections/
+Content/Developers/
+Content/Audio/

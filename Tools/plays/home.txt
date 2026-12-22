@@ -1,0 +1,41 @@
+wait 1
+new sam
+wait 1
+close
+hour 11
+store wood 60
+store scrap 60
+give bandage 2
+give canned_food 3
+shot h_start
+spot plan_table
+wait 1.5
+press interact
+expect menu plans
+shot h_plans
+press tabnext
+wait 0.2
+shot h_people
+press back
+expect menu none
+press pack
+expect menu pack
+shot h_pack
+press back
+level palisade 2
+level watchtower 1
+level greenhouse 1
+level workshop 1
+tp 0 0
+wait 2
+perf0
+wait 3
+perf home
+shot h_yard
+press zoomout
+press zoomout
+press zoomout
+press zoomout
+press zoomout
+wait 2
+shot h_far

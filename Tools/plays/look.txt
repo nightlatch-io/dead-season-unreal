@@ -1,0 +1,30 @@
+wait 2
+new sam
+wait 2
+close
+hour 12
+wait 2
+press zoomin
+press zoomin
+press zoomin
+wait 1.5
+shot close
+press zoomout
+press zoomout
+press zoomout
+area outskirts
+god
+weapon wood_axe
+near walker 4 5
+wait 1
+shot dead
+fight 5
+hurt 0
+shot fought
+say fought
+hour 18
+wait 1.5
+shot dusk
+hour 23
+wait 1.5
+shot night

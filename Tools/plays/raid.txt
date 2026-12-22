@@ -1,0 +1,21 @@
+wait 1
+new sam
+wait 0.5
+close
+level palisade 1
+god
+day 5
+hour 21.5
+wait 1
+raid
+weapon hunting_rifle
+give rifle_ammo 40
+tp 0 14
+wait 16
+say raid
+shot r_wall
+perf0
+fight 10
+perf raid
+say raid2
+shot r_fight

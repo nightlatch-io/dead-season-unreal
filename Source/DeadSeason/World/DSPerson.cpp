@@ -1,0 +1,99 @@
+#include "World/DSPerson.h"
+#include "Animation/AnimSequence.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "World/DSAnim.h"
+#include "World/DSArea.h"
+
+ADSPerson::ADSPerson()
+{
+	PrimaryActorTick.bCanEverTick = false; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Body = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Body")); Body->SetupAttachment(RootComponent); Body->SetRelativeRotation(FRotator(0, -90, 0)); Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered; Body->bEnableUpdateRateOptimizations = true;
+	Item = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Item")); Item->SetupAttachment(Body); Item->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+UDSAnim* ADSPerson::Anim() const { return Cast<UDSAnim>(Body->GetAnimInstance()); }
+void ADSPerson::Setup(EDSKind K, const FString& InId, float InScale)
+{
+	Kind = K; Id = InId; Size = InScale; FString Look = Id;
+	Data = DSData::Entry(K == EDSKind::Dead ? TEXT("enemies") : TEXT("survivors"), Id);
+	if (K == EDSKind::Dead)
+	{
+		const TCHAR* Walkers[] = { TEXT("zombie_a"), TEXT("zombie_b"), TEXT("zombie_c") }; Look = Id == TEXT("walker") ? Walkers[FMath::RandRange(0, 2)] : Id == TEXT("lurker") ? TEXT("zombie_c") : Id;
+		Size = DSData::Num(Data, TEXT("scale"), 1) * FMath::FRandRange(0.95f, 1.05f); Size = FMath::Lerp(1.f, Size, 0.6f);
+	}
+	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/People/%s/%s.%s"), *Look, *Look, *Look))) Body->SetSkeletalMesh(M); else UE_LOG(LogTemp, Error, TEXT("No body for %s"), *Look);
+	Body->SetAnimInstanceClass(UDSAnim::StaticClass()); SetActorScale3D(FVector(Size));
+	Item->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("hand_r"));
+	for (int32 I = 0; I < Body->GetNumMaterials(); ++I) if (const UMaterialInterface* M = Body->GetMaterial(I))        // the shared look for this part, made by Tools/import.sh
+	{ const FString N = TEXT("MI_") + M->GetName(); if (UMaterialInterface* L = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Looks/%s/%s.%s"), *Look, *N, *N), nullptr, LOAD_NoWarn | LOAD_Quiet)) Body->SetMaterial(I, L); else UE_LOG(LogTemp, Warning, TEXT("%s has no shared look for %s"), *Look, *M->GetName()); }
+	for (int32 I = 0; I < Body->GetNumMaterials(); ++I) if (UMaterialInstanceDynamic* D = Body->CreateDynamicMaterialInstance(I)) Skins.Add(D);
+	if (K == EDSKind::Dead) return;
+	Lantern = NewObject<UPointLightComponent>(this); Lantern->SetupAttachment(RootComponent); Lantern->SetRelativeLocation(FVector(35, 20, 150)); Lantern->SetLightColor(FLinearColor(1, 0.72, 0.42)); Lantern->SetIntensityUnits(ELightUnits::Candelas); Lantern->SetIntensity(0); Lantern->SetAttenuationRadius(750); Lantern->SetCastShadows(false); Lantern->RegisterComponent();
+	if (K != EDSKind::Player) return;
+	Torch = NewObject<USpotLightComponent>(this); Torch->SetupAttachment(RootComponent); Torch->SetRelativeLocation(FVector(30, 20, 140)); Torch->SetRelativeRotation(FRotator(-9, 0, 0)); Torch->SetLightColor(FLinearColor(1, 0.95, 0.85)); Torch->SetIntensityUnits(ELightUnits::Candelas); Torch->SetIntensity(140); Torch->SetAttenuationRadius(3600); Torch->SetOuterConeAngle(30); Torch->SetInnerConeAngle(12); Torch->SetVisibility(false); Torch->RegisterComponent();
+}
+void ADSPerson::Hold(const FString& W)
+{
+	if (W == Weapon) return;
+	Weapon = W; const FJson D = DSData::Weapon(W); const FString M = DSData::Str(D, TEXT("model"), TEXT("none")); bGun = DSData::Has(D, TEXT("ammo")); bLongGun = bGun && M != TEXT("revolver");
+	static const TMap<FString, FString> Looks = { {TEXT("knife"), TEXT("fish_knife")}, {TEXT("machete"), TEXT("machete")}, {TEXT("bat"), TEXT("baseball_bat")}, {TEXT("pipe"), TEXT("crowbar_01")}, {TEXT("axe"), TEXT("wooden_axe_03")}, {TEXT("pitchfork"), TEXT("rusted_spade_01")}, {TEXT("revolver"), TEXT("service_pistol")}, {TEXT("rifle"), TEXT("bolt_action_rifle_7_62")}, {TEXT("shotgun"), TEXT("bolt_action_rifle_7_62")}, {TEXT("crossbow"), TEXT("bolt_action_rifle_7_62")} };
+	const FString* N = Looks.Find(M); UStaticMesh* S = N ? ADSArea::MeshOf(TEXT("Props/") + *N) : nullptr; Item->SetStaticMesh(S); if (!S) return;
+	// lay the longest side of the model along the grip, whichever way it was made
+	const FBox B = S->GetBoundingBox(); const FVector Z = B.GetSize(); const int32 Long = Z.X > Z.Y ? (Z.X > Z.Z ? 0 : 2) : (Z.Y > Z.Z ? 1 : 2); FVector A = FVector::ZeroVector; A[Long] = 1;
+	const FVector Along = bGun ? FVector(0, 1, 0) : FVector(0, 0, -1); const FQuat Q = FQuat::FindBetweenNormals(A, Along); FVector Grip = B.GetCenter(); Grip[Long] = bGun ? FMath::Lerp(B.Min[Long], B.Max[Long], bLongGun ? 0.3 : 0.35) : B.Min[Long] + Z[Long] * 0.2;
+	Item->SetRelativeLocationAndRotation(FVector(-9, 3, 0) - Q.RotateVector(Grip), Q);
+}
+FVector ADSPerson::Hand() const { return GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, 138 * Size); }
+void ADSPerson::Move(const FVector2D& Dir, double Speed, float Dt, ADSArea* Area)
+{
+	Vel = Dir * Speed; const FVector P0 = GetActorLocation(); FVector Step = FVector((Vel + Knock) * 100 * Dt, 0); Knock = Knock.GetSafeNormal() * FMath::Max(0.0, Knock.Size() - Dt * 14); if (Step.IsNearlyZero()) return;
+	FCollisionQueryParams Q(NAME_None, false, this); const FCollisionShape C = FCollisionShape::MakeCapsule(28 * Size, 82 * Size); FVector P = P0; const FVector Up(0, 0, 92 * Size);
+	for (int32 I = 0; I < 3 && Step.SizeSquared() > 0.01; ++I)
+	{
+		FHitResult H; if (!GetWorld()->SweepSingleByObjectType(H, P + Up, P + Up + Step, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), C, Q)) { P += Step; break; }
+		if (H.bStartPenetrating) { FVector N = H.Normal.GetSafeNormal2D(); if (N.IsNearlyZero()) N = (Area ? Area->Grid.Nearest(P) - P : -Step).GetSafeNormal2D(); P += N * FMath::Min(H.PenetrationDepth + 1.0, 12.0); Step = FVector::VectorPlaneProject(Step, N); continue; }
+		P += Step * FMath::Max(0.f, H.Time - 0.02f); FVector N = H.ImpactNormal.GetSafeNormal2D(); if (N.IsNearlyZero()) N = H.Normal.GetSafeNormal2D(); Step = FVector::VectorPlaneProject(Step * (1 - H.Time), N); Step.Z = 0;
+	}
+	P.Z = 0; if (Area) { const FVector2D Hs = Area->HalfSize() * 100; P.X = FMath::Clamp(P.X, -Hs.Y, Hs.Y); P.Y = FMath::Clamp(P.Y, -Hs.X, Hs.X); }
+	SetActorLocation(P); const double Moved = FVector::Dist2D(P, P0) / Dt / 100; Stuck = Speed * Dir.Size() > 0.5 && Moved < Speed * 0.2 ? Stuck + Dt : FMath::Max(0.0, Stuck - Dt * 2);
+}
+void ADSPerson::Face(const FVector& D, float Dt, double Rate) { if (!D.IsNearlyZero(0.01)) SetActorRotation(FRotator(0, FMath::RInterpTo(GetActorRotation(), FRotator(0, D.Rotation().Yaw, 0), Dt, Rate).Yaw, 0)); }
+void ADSPerson::Animate(float Dt, bool bAiming)
+{
+	if (Flash > 0) { Flash = FMath::Max(0.f, Flash - Dt * 6); for (auto& S : Skins) S->SetScalarParameterValue(TEXT("Flash"), Flash); }
+	UDSAnim* A = Anim(); if (!A || bGone) return;
+	const double V = Vel.Size(); const bool bReady = bGun && Kind != EDSKind::Dead && bAiming; const TCHAR* Set = bLongGun ? TEXT("Rifle") : TEXT("Pistol");
+	if (V < 0.15) { A->Loop(UDSAnim::Clip(bReady ? *FString::Printf(TEXT("MF_%s_Idle_ADS"), Set) : TEXT("MM_Idle")), Kind == EDSKind::Dead ? 0.6f : 1.f); return; }
+	const double Rel = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X)) - GetActorRotation().Yaw); const TCHAR* Way = FMath::Abs(Rel) < 55 ? TEXT("Fwd") : FMath::Abs(Rel) > 125 ? TEXT("Bwd") : Rel > 0 ? TEXT("Right") : TEXT("Left");
+	const bool bWalk = V < 2.4 && !bReady; A->Loop(UDSAnim::Clip(*(bReady ? FString::Printf(TEXT("MF_%s_Jog_%s"), Set, Way) : FString::Printf(TEXT("MF_Unarmed_%s_%s"), bWalk ? TEXT("Walk") : TEXT("Jog"), Way))), float(FMath::Clamp(V / Size / (bWalk ? 1.9 : 4.6), 0.45, 1.6)));
+}
+void ADSPerson::Swing(float L) { const TCHAR* S[] = { TEXT("MM_Attack_01"), TEXT("MM_Attack_02"), TEXT("MM_Attack_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(S[FMath::RandRange(0, 2)]), L, true); }
+void ADSPerson::Fire() { if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Fire") : TEXT("MM_Pistol_Fire")), 0.3f, true); }
+void ADSPerson::Reload(float L) { if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Reload") : TEXT("MM_Pistol_Reload")), L, true); }
+void ADSPerson::Dash() { if (auto* A = Anim()) A->Act(UDSAnim::Clip(TEXT("MM_Dash")), 0.45f, false); }
+void ADSPerson::Flinch(bool bHard) { Flash = 0.4f; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
+void ADSPerson::Die(const FVector& D)
+{
+	if (bGone) return;
+	bGone = true; Vel = FVector2D::ZeroVector; Body->bEnableUpdateRateOptimizations = false; const double Rel = FMath::Abs(FRotator::NormalizeAxis(D.Rotation().Yaw - GetActorRotation().Yaw));
+	const TCHAR* F[] = { TEXT("MM_Death_Front_01"), TEXT("MM_Death_Front_02"), TEXT("MM_Death_Front_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(Rel > 100 ? F[FMath::RandRange(0, 2)] : TEXT("MM_Death_Back_01")), 0, false, true);
+	FallDir = D.GetSafeNormal2D();
+	if (Lantern) Lantern->SetVisibility(false); if (Torch) Torch->SetVisibility(false);
+}
+void ADSPerson::Fall()          // the clips stop half way down; physics does the rest
+{
+	if (!bLimp && DeadFor > 0.22 && Body->GetPhysicsAsset())
+	{
+		bLimp = true; Body->SetCollisionObjectType(ECC_PhysicsBody); Body->SetCollisionResponseToAllChannels(ECR_Ignore); Body->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block); Body->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+		Body->SetAllBodiesSimulatePhysics(true); Body->SetSimulatePhysics(true); Body->SetAllPhysicsLinearVelocity(FallDir * 170); Body->SetLinearDamping(0.4f); Body->SetAngularDamping(2.f); Body->WakeAllRigidBodies();
+	}
+	if (bLimp && DeadFor > 11) Body->SetCollisionResponseToAllChannels(ECR_Ignore);       // sinks away
+}
+void ADSPerson::Freeze(bool b) { Body->bPauseAnims = b; }
