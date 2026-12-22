@@ -397,7 +397,7 @@ void ADSArea::Scatter(const FJson& P)
 			Tr.Mesh->bOverrideMinLOD = true; Tr.Mesh->SetForcedLodModel(FMath::Max(Q.GetAbsMax() > Half.GetMax() / 2 ? 3 : 2, 1)); Tr.Pos = W; Tr.Key = Key; Tr.Unit = Unit; Unit = -1; Trees.Add(Tr); if (Q.GetAbsMax() < Half.GetMax() / 2 + 3) { Group = TEXT("tree_") + Key; Solid(W, FVector2D(18, 18), 0); Group.Empty(); }
 		}
 		else if (T == TEXT("rock")) { NewUnit(); Model({ W, Yaw }, I % 2 ? TEXT("rock_07") : TEXT("rock_09"), 0, 0, 0, R.FRandRange(0.7, 2.0)); Unit = -1; }
-		else if (T == TEXT("bush")) Plant(I % 3 ? (I % 2 ? TEXT("Props/bush_big") : TEXT("Props/bush_dry")) : TEXT("Props/fern_02"), W, Yaw, R.FRandRange(0.8, 1.5));
+		else if (T == TEXT("bush")) { static const TCHAR* Kinds[] = { TEXT("Props/bush_big"), TEXT("Props/fern_02"), TEXT("Props/bush_dry"), TEXT("Props/leafy"), TEXT("Props/weeds") }; Plant(Kinds[I % 5], W, Yaw, R.FRandRange(0.8, 1.5)); }
 		else if (T == TEXT("debris")) { if (I % 3 == 0) Model({ W, Yaw }, I % 2 ? TEXT("trashbag") : TEXT("cardboard_box_01"), 0, 0, 0, 0.6, false); else Plant(TEXT("Props/dry_branches_medium_01"), W, Yaw, R.FRandRange(0.4, 0.9)); }
 		else Plant(I % 4 == 0 ? TEXT("Props/tuft_mid") : I % 4 == 1 ? TEXT("Props/tuft_tall") : TEXT("Props/tuft_low"), W, Yaw, R.FRandRange(0.7, 1.5));
 	}
@@ -432,7 +432,7 @@ void ADSArea::Dress()          // wild growth in clumps: thick along edges, worn
 	{
 		const FVector2D Q(R.FRandRange(-Rx, Rx), R.FRandRange(-Ry, Ry)); const double Wild = FMath::PerlinNoise2D((Q + Off) * 0.13) + 0.5 * FMath::PerlinNoise2D((Q + Off) * 0.41); const bool bEdge = !Free(Q, 1.6); if (!Free(Q, 0.15) || Wild < (bEdge ? -0.35 : -0.08)) continue;
 		const FVector W = ToWorld(Q); const double Yaw = R.FRandRange(0, 360), K = R.FRand(), Big = 0.45 + FMath::Clamp(Wild, 0.0, 0.6) * 0.9;
-		const bool bThick = Wild > 0.3 || bEdge; if (K < 0.40) Plant(TEXT("Props/tuft_low"), W, Yaw, Big * R.FRandRange(0.8, 1.4)); else if (K < 0.62) Plant(TEXT("Props/tuft_mid"), W, Yaw, Big * R.FRandRange(0.8, 1.3)); else if (K < 0.84) Plant(bThick ? TEXT("Props/tuft_tall") : TEXT("Props/tuft_low"), W, Yaw, Big * R.FRandRange(0.8, 1.4)); else if (K < 0.90) Plant(bThick ? TEXT("Props/bush_dry") : TEXT("Props/tuft_low"), W, Yaw, R.FRandRange(0.6, 1.1)); else if (K < 0.93) Plant(TEXT("Props/fern_02"), W, Yaw, Big * R.FRandRange(0.4, 0.7));
+		const bool bThick = Wild > 0.3 || bEdge; if (K < 0.40) Plant(TEXT("Props/tuft_low"), W, Yaw, Big * R.FRandRange(0.8, 1.4)); else if (K < 0.62) Plant(TEXT("Props/tuft_mid"), W, Yaw, Big * R.FRandRange(0.8, 1.3)); else if (K < 0.84) Plant(bThick ? TEXT("Props/tuft_tall") : TEXT("Props/tuft_low"), W, Yaw, Big * R.FRandRange(0.8, 1.4)); else if (K < 0.90) Plant(bThick ? TEXT("Props/bush_dry") : TEXT("Props/tuft_low"), W, Yaw, R.FRandRange(0.6, 1.1)); else if (K < 0.92) Plant(TEXT("Props/fern_02"), W, Yaw, Big * R.FRandRange(0.4, 0.7)); else if (K < 0.94) Plant(bThick ? TEXT("Props/leafy") : TEXT("Props/weeds"), W, Yaw, R.FRandRange(0.5, 1.0));
 		else if (K < 0.97) Plant(TEXT("Props/dry_branches_medium_01"), W, Yaw, R.FRandRange(0.25, 0.55)); else Plant(TEXT("Props/rock_07"), W - FVector(0, 0, 4), Yaw, R.FRandRange(0.3, 1.0));
 	}
 }

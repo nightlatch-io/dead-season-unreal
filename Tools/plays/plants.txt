@@ -1,0 +1,38 @@
+# how the ground and plants look: close and far, by day, dusk and night
+wait 2
+new sam
+wait 1
+close
+god
+hour 12
+tp 0 14
+wait 2
+shot home_day
+area outskirts
+clear_dead
+wait 1.5
+shot out_day
+tp -14 30
+wait 1.5
+shot wild_day
+press zoomin
+press zoomin
+press zoomin
+wait 1.5
+shot wild_close
+hour 23
+wait 2
+shot wild_close_night
+press zoomout
+press zoomout
+press zoomout
+wait 1
+shot wild_night
+hour 18
+wait 2
+shot wild_dusk
+area chapel
+clear_dead
+hour 14
+wait 2
+shot chapel_day

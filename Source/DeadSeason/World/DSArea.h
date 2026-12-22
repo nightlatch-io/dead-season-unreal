@@ -53,5 +53,7 @@ private:
 	void House(const FFrame& F, double W, double D, double H, const TCHAR* WallMat, FLinearColor WallC, const TCHAR* RoofMat, FLinearColor RoofC, bool bBoarded, bool bRuined, const FString& Furnish);
 	void Prop(const FJson& P); void Plot(const FJson& P); void Spot(const FJson& P); void Scatter(const FJson& P); void Road(const FJson& P); void Building(const FString& B, int32 Level, bool bWorks, const FFrame& F);
 	bool Clear2(FVector2D P, double Extra, bool bRoad) const;
+public:
 	void Plant(const FString& Folder, const FVector& P, double Yaw, double Scale);
+private:
 };

@@ -2,7 +2,7 @@
 from raw_assets. Safe to rerun: it skips what exists unless DS_FORCE=1. DS_ONLY=props,trees,surfaces,people,anims,materials"""
 import json, os, time, unreal
 ROOT = os.path.abspath(unreal.SystemLibrary.get_project_directory()); RAW = ROOT + "/raw_assets"
-FORCE = os.environ.get("DS_FORCE") == "1"; ONLY = [x for x in os.environ.get("DS_ONLY", "").split(",") if x]
+FORCE = os.environ.get("DS_FORCE") == "1"; ONLY = [x for x in os.environ.get("DS_ONLY", "").split(",") if x]; AGAIN = os.environ.get("DS_AGAIN", "").split(",")          # DS_AGAIN=fern_02,... brings just those in afresh
 EAL, MEL, TOOLS = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.AssetToolsHelpers.get_asset_tools()
 LIST = json.load(open(ROOT + "/Tools/assets.json")); bad = []
 def say(m): unreal.log_warning("DS " + m)
@@ -27,12 +27,15 @@ def bring(src, dst, pipe):
 def static(kind, name, src, tris):
     if unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem) is None: raise RuntimeError("mesh tools unavailable")
     dst = f"/Game/{kind}/{name}"
+    if name in AGAIN:
+        for d in (dst, "/Game/Looks/" + name):
+            if EAL.does_directory_exist(d): EAL.delete_directory(d)
     if not FORCE and find(dst, unreal.StaticMesh): return
     bring(src, dst, pipeline(still=True)); ms = find(dst, unreal.StaticMesh)
     if len(ms) != 1: return fail(f"{kind} {name}: {len(ms)} meshes")
     m = ms[0]; n = m.get_num_triangles(0); sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     o = unreal.StaticMeshReductionOptions(); o.auto_compute_lod_screen_size = False; first = min(1.0, tris / max(n, 1))
-    o.reduction_settings = [unreal.StaticMeshReductionSettings(first * f, s) for f, s in ((1, 1.0), (0.45, 0.22), (0.15, 0.07))]
+    o.reduction_settings = [unreal.StaticMeshReductionSettings(first * f, s) for f, s in (((1, 1.0),) if n < 200 else ((1, 1.0), (0.45, 0.22), (0.15, 0.07)))]          # cards are as simple as they get
     sub.set_lods(m, o); sub.remove_collisions(m)
     sub.add_simple_collisions(m, unreal.ScriptCollisionShapeType.BOX)
     b = m.get_bounding_box(); z = b.max - b.min
@@ -210,7 +213,7 @@ def looks():         # imported models each bring their own full material: give 
                 for x in MEL.get_used_textures(old):
                     k = x.get_name().lower()
                     if x.get_path_name().startswith("/Game"): t["Normal" if "nor_gl" in k or "norm" in k else "RM" if any(w in k for w in ("rough", "metal", "_arm")) else "Color"] = x
-                blend = old.get_editor_property("blend_mode"); leafy = group.startswith(("tuft_", "bush_")); masked = blend == unreal.BlendMode.BLEND_MASKED or leafy
+                blend = old.get_editor_property("blend_mode"); leafy = group.startswith(("tuft_", "bush_", "weeds", "leafy")); masked = blend == unreal.BlendMode.BLEND_MASKED or leafy
                 if "Color" not in t or (blend == unreal.BlendMode.BLEND_TRANSLUCENT and not leafy): kept += 1; continue
                 name = "MI_" + old.get_name(); folder = "/Game/Looks/" + group; path = f"{folder}/{name}"
                 i = unreal.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -220,13 +223,16 @@ def looks():         # imported models each bring their own full material: give 
                 v = {"UseRM": float(bool(rm)), "Metal": float("metal" in rm or "_arm" in rm), "UseAlpha": float(masked), "Rough": 0.25 if "eye" in n and "brow" not in n else 0.62 if n == "skin" else 0.88, "TakesSnow": float("People" not in root)}
                 for k, x in v.items():
                     if k != "UseAlpha" or masked: MEL.set_material_instance_scalar_parameter_value(i, k, x)
-                MEL.update_material_instance(i); EAL.save_loaded_asset(i, False); s.set_editor_property("material_interface", i); slots[at] = s; changed = True          # a slot is a copy: put it back; made += 1
+                MEL.update_material_instance(i); EAL.save_loaded_asset(i, False); s.set_editor_property("material_interface", i); slots[at] = s; changed = True; made += 1          # a slot is a copy: put it back
             if changed: mesh.modify(); mesh.set_editor_property(prop, slots); EAL.save_loaded_asset(mesh, False)
-    BRIGHT = {"tuft_": (2.3, 2.1, 1.5), "bush_": (2.0, 1.9, 1.5)}       # autumn-dry and light enough to read from above
+    BRIGHT = {"tuft_": (1.5, 1.25, 0.85), "bush_": (1.9, 1.75, 1.45), "weeds": (1.2, 1.0, 0.8), "leafy": (0.95, 0.8, 0.6)}       # autumn-dry and light enough to read from above
     for p in EAL.list_assets("/Game/Looks", True):
         i = unreal.load_asset(p.split(".")[0]); g = p.split("/")[3]
-        if g in ("fern_02", "shrub_03", "shrub_sorrel_01", "weed_plant_02") or g.startswith(("tuft_", "bush_")) or (EAL.does_directory_exist("/Game/Trees/" + g) and i.get_editor_property("parent").get_name() != "M_Model"):
+        if g in ("weeds", "leafy", "fern_02", "shrub_03", "shrub_sorrel_01", "weed_plant_02") or g.startswith(("tuft_", "bush_")) or (EAL.does_directory_exist("/Game/Trees/" + g) and i.get_editor_property("parent").get_name() != "M_Model"):
             if i.get_editor_property("parent").get_name() != "M_ModelLeaf": MEL.set_material_instance_parent(i, leaf)
+            c = MEL.get_material_instance_texture_parameter_value(i, "Color")
+            if c and MEL.get_material_instance_scalar_parameter_value(i, "UseAlpha") > 0 and not c.get_editor_property("do_scale_mips_for_alpha_coverage"):          # thin leaves stay as full far off as they are close to
+                c.set_editor_property("do_scale_mips_for_alpha_coverage", True); c.set_editor_property("alpha_coverage_thresholds", unreal.Vector4(0, 0, 0, 0.33)); EAL.save_loaded_asset(c, False)
             t = next((v for k, v in BRIGHT.items() if g.startswith(k)), (1.25, 1.15, 0.95)); MEL.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(*t, 1)); MEL.update_material_instance(i); EAL.save_loaded_asset(i, False); leaves += 1
     say(f"{leaves} leaf materials")
     for root, cls, prop in (("/Game/Props", unreal.StaticMesh, "static_materials"), ("/Game/People", unreal.SkeletalMesh, "materials")):
@@ -243,12 +249,12 @@ def step(name, fn):
         say(f"STEP {name} {time.time() - s:.0f}s")
 def props():
     for n in LIST["models_1k"]:
-        if n in TUFTS.values(): continue          # only used in clumps
+        if n in TUFTS.values() and n not in ("shrub_03", "weed_plant_02"): continue          # only used in clumps
         try: static("Props", n, f"{RAW}/polyhaven/{n}/{n}.gltf", 16000)
         except Exception as e: fail(f"prop {n}: {e}")
-TUFTS = {"tuft_tall": "grass_medium_01", "tuft_mid": "grass_medium_02", "tuft_low": "grass_medium_01", "bush_dry": "wild_rooibos_bush", "bush_big": "wild_rooibos_bush"}
+TUFTS = {"tuft_tall": "grass_medium_01", "tuft_mid": "grass_medium_01", "tuft_low": "grass_medium_01", "bush_dry": "wild_rooibos_bush", "bush_big": "wild_rooibos_bush", "weeds": "weed_plant_02", "leafy": "shrub_03"}
 def tufts():
-    for n, src in TUFTS.items(): static("Props", n, f"{RAW}/polyhaven/{src}/{n}.gltf", 14000)
+    for n, src in TUFTS.items(): static("Props", n, f"{RAW}/polyhaven/{src}/{n}.gltf", 22000)
 def audio():
     import glob
     for f in sorted(glob.glob(f"{RAW}/audio/*.wav") + glob.glob(f"{RAW}/voice/V_*.wav")):
