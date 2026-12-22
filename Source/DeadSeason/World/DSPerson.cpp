@@ -33,7 +33,7 @@ void ADSPerson::Setup(EDSKind K, const FString& InId, float InScale)
 	if (USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/People/%s/%s.%s"), *Look, *Look, *Look))) Body->SetSkeletalMesh(M); else UE_LOG(LogTemp, Error, TEXT("No body for %s"), *Look);
 	Body->SetAnimInstanceClass(UDSAnim::StaticClass()); SetActorScale3D(FVector(Size));
 	Item->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("hand_r"));
-	for (int32 I = 0; I < Body->GetNumMaterials(); ++I) if (const UMaterialInterface* M = Body->GetMaterial(I))        // the shared look for this part, made by Tools/import.sh
+	for (int32 I = 0; I < Body->GetNumMaterials(); ++I) if (const UMaterialInterface* M = Body->GetMaterial(I); M && !M->GetName().StartsWith(TEXT("MI_")))        // the shared look for this part, made by Tools/import.sh
 	{ const FString N = TEXT("MI_") + M->GetName(); if (UMaterialInterface* L = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Looks/%s/%s.%s"), *Look, *N, *N), nullptr, LOAD_NoWarn | LOAD_Quiet)) Body->SetMaterial(I, L); else UE_LOG(LogTemp, Warning, TEXT("%s has no shared look for %s"), *Look, *M->GetName()); }
 	for (int32 I = 0; I < Body->GetNumMaterials(); ++I) if (UMaterialInstanceDynamic* D = Body->CreateDynamicMaterialInstance(I)) Skins.Add(D);
 	if (K == EDSKind::Dead) return;
@@ -106,7 +106,7 @@ void ADSPerson::Swing(float L)
 void ADSPerson::Fire() { ++Acts; ActKind = 2; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Fire") : TEXT("MM_Pistol_Fire")), 0.3f, true); }
 void ADSPerson::Reload(float L) { ++Acts; ActKind = 3; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Reload") : TEXT("MM_Pistol_Reload")), L, true); }
 void ADSPerson::Dash() { ++Acts; ActKind = 4; if (auto* A = Anim()) A->Act(UDSAnim::Clip(TEXT("MM_Dash")), 0.45f, false); }
-void ADSPerson::Flinch(bool bHard) { Flash = 0.12f; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
+void ADSPerson::Flinch(bool bHard, const FVector& Way) { Flash = 0.12f; const bool bBehind = !Way.IsNearlyZero() && (GetActorForwardVector() | Way.GetSafeNormal2D()) > 0.35; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bBehind ? TEXT("MM_HitReact_Back_Med_01") : bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
 void ADSPerson::Die(const FVector& D)
 {
 	if (bGone) return;

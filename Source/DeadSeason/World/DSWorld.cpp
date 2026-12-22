@@ -178,8 +178,8 @@ void ADSWorld::SetGate(bool bInstant) { if (Home() && WallUp()) if (const bool b
 void ADSWorld::Noise(const FVector& P, double R) { if (Net->Guest()) { if (R >= 4) Net->Ask(TEXT("noise"), FString(), R); return; } Noises.Add({ P, R, Now + 1.5 }); }
 void ADSWorld::Hurt(ADSPerson* Z, double A, const FVector& Dir, double K)
 {
-	if (!Z || Z->bGone || Z->Kind != EDSKind::Dead) return; if (Net->Guest()) { Z->Flinch(false); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false); Net->Hit(Z, A, Dir, K); return; }
-	Z->Hp -= A; const FVector2D D = Flat(Dir).GetSafeNormal(); Z->Knock = (Z->Knock + D * K * 1.1 / Z->Size).GetClampedToMaxSize(4); Z->bLeaving = false; if (K >= 2.5 && Z->Size < 1.2) { Z->StrikeT = Z->SpecialT = -1; Z->Cooldown = FMath::Max(Z->Cooldown, 0.45); } Z->Flinch(K >= 3.5 && Z->Size < 1.2 && FMath::RandBool()); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false);
+	if (!Z || Z->bGone || Z->Kind != EDSKind::Dead) return; if (Net->Guest()) { Z->Flinch(false, Dir); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false); Net->Hit(Z, A, Dir, K); return; }
+	Z->Hp -= A; const FVector2D D = Flat(Dir).GetSafeNormal(); Z->Knock = (Z->Knock + D * K * 1.1 / Z->Size).GetClampedToMaxSize(4); Z->bLeaving = false; if (K >= 2.5 && Z->Size < 1.2) { Z->StrikeT = Z->SpecialT = -1; Z->Cooldown = FMath::Max(Z->Cooldown, 0.45); } Z->Flinch(K >= 3.5 && Z->Size < 1.2 && FMath::RandBool(), Dir); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false);
 	if (!Z->Target.IsValid()) Alert(Z, Z->GetActorLocation() - FVector(D * 400, 0));
 	if (Z->Hp <= 0) Kill(Z, Dir);
 }
@@ -200,7 +200,7 @@ void ADSWorld::LoseGear(ADSPerson* P) { const FDSStore Gear = S().Strip(P->Id); 
 void ADSWorld::HurtPerson(ADSPerson* P, double A, const FVector& From)
 {
 	if (P && P->bRemote) { if (!P->bGone) Net->HurtOther(P, A, From); return; } FDSSurvivor* M = P ? S().Roster.Find(P->Id) : nullptr; if (!M || P->bGone || (P == Player && (SafeT > 0 || bGod))) return; if (Guide) A *= 0.4;
-	M->Hp -= A; const FVector Away = P->GetActorLocation() - From; P->Flinch(false); P->Knock = Flat(Away).GetSafeNormal() * 4; Spray(P->Chest(), Away, FLinearColor(0.2f, 0.01f, 0.008f), 4, false); Play(TEXT("hurt"), &From);
+	M->Hp -= A; const FVector Away = P->GetActorLocation() - From; P->Flinch(false, Away); P->Knock = Flat(Away).GetSafeNormal() * 4; Spray(P->Chest(), Away, FLinearColor(0.2f, 0.01f, 0.008f), 4, false); Play(TEXT("hurt"), &From);
 	if (A >= 6 && M->Hp > 0 && M->Bleed <= 0 && !Guide && FMath::FRand() < 0.16) { M->Bleed = 2.5; if (P == Player) Toast(FString::Printf(TEXT("You're bleeding. Press %s to bandage it."), *FDSInput::Prompt(EDS::Quick, In.bPad)), TEXT("danger")); }
 	if (P == Player) { Shake = FMath::Max(Shake, 0.35); HitFlash = 1; Rumble(0.8f, 0.25f); CancelSearch(); }
 	if (M->Hp <= 0) { P->Die(Away); LoseGear(P); S().Died(P->Id); if (P == Player) { DeadT = 2.5; Net->Ask(TEXT("died")); } else if (Net->Hosting()) { FJson Q = FDSNet::Msg(TEXT("die")); Q->SetNumberField(TEXT("n"), P->NetId); Net->Tell(Q); } }
@@ -501,8 +501,8 @@ void ADSWorld::StepSky(float Dt, bool bNow)
 {
 	if (!bNow && (SkyT -= Dt) > 0) return; SkyT = 0.1; FDSState& G = S(); const FJson Q = G.Season(); const double Dawn = Num(Q, TEXT("dawn"), 6), Dusk = Num(Q, TEXT("dusk"), 19), Hr = G.Hour(), Day = G.Daylight(); const FString W = G.Weather; const double Dull = W == TEXT("clear") ? 1 : W == TEXT("overcast") ? 0.68 : W == TEXT("fog") ? 0.6 : 0.52;
 	const double F = FMath::Clamp((Hr - Dawn) / (Dusk - Dawn), 0.0, 1.0), Up = FMath::Sin(F * PI); const bool bSun = Hr > Dawn - 0.5 && Hr < Dusk + 0.5; const double Low = 1 - FMath::Clamp(Up * 2.2, 0.0, 1.0);
-	Sun->SetWorldRotation(bSun ? FRotator(-FMath::Lerp(9.0, 52.0, Up), -150 + F * 120, 0) : FRotator(-48, 35, 0)); Sun->SetLightColor(bSun ? FMath::Lerp(FLinearColor(1, 0.93f, 0.82f), FLinearColor(1, 0.66f, 0.42f), float(Low)) : FLinearColor(0.42f, 0.58f, 1)); Sun->SetIntensity(float(bSun ? FMath::Max(0.12, 0.6 + 4.6 * Day * Dull) : 0.75 * (0.5 + Dull / 2))); Sun->SetLightSourceAngle(W == TEXT("clear") ? 0.6f : 4);
-	Sky->SetIntensity(float(FMath::Lerp(3.2, 1.25, Day))); Fog->SetFogDensity(float(0.006 + Num(Q, TEXT("fog"), 0.03) * 0.25 * (W == TEXT("fog") ? 5 : W == TEXT("blizzard") ? 6 : W == TEXT("snow") || W == TEXT("rain") ? 2 : 1))); Fog->SetFogHeightFalloff(0.35f); Fog->SetFogMaxOpacity(0.85f); Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(0.004f, 0.007f, 0.014f), FLinearColor(0.12f, 0.13f, 0.14f), float(Day)));
+	Sun->SetWorldRotation(bSun ? FRotator(-FMath::Lerp(9.0, 52.0, Up), -150 + F * 120, 0) : FRotator(-48, 35, 0)); Sun->SetLightColor(bSun ? FMath::Lerp(FLinearColor(1, 0.93f, 0.82f), FLinearColor(1, 0.66f, 0.42f), float(Low)) : FLinearColor(0.42f, 0.58f, 1)); Sun->SetIntensity(float(bSun ? FMath::Max(0.12, 0.6 + 4.0 * Day * Dull) : 0.75 * (0.5 + Dull / 2))); Sun->SetLightSourceAngle(W == TEXT("clear") ? 0.6f : 4);
+	Sky->SetIntensity(float(FMath::Lerp(3.2, 4.4, Day))); Fog->SetFogDensity(float(0.006 + Num(Q, TEXT("fog"), 0.03) * 0.25 * (W == TEXT("fog") ? 5 : W == TEXT("blizzard") ? 6 : W == TEXT("snow") || W == TEXT("rain") ? 2 : 1))); Fog->SetFogHeightFalloff(0.35f); Fog->SetFogMaxOpacity(0.85f); Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(0.004f, 0.007f, 0.014f), FLinearColor(0.12f, 0.13f, 0.14f), float(Day)));
 	Post->Settings.AutoExposureBias = float(FMath::Lerp(1.3, 0.35, Day));
 	if (Weather) UKismetMaterialLibrary::SetScalarParameterValue(this, Weather, TEXT("Snow"), float(FMath::Max(Num(Q, TEXT("snow")), W == TEXT("snow") ? 0.6 : 0.0)));
 }

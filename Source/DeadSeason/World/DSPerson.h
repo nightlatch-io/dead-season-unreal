@@ -21,7 +21,7 @@ public:
 	/** Slide along anything solid; the ground is flat. Speed in m/s. */
 	void Move(const FVector2D& Dir, double Speed, float Dt, ADSArea* Area);
 	void Face(const FVector& Dir, float Dt, double Rate = 12);
-	void Animate(float Dt, bool bAiming); void Swing(float Length); void Fire(); void Reload(float Length); void Flinch(bool bHard); void Dash(); void Die(const FVector& Dir); void Freeze(bool b); void Fall();
+	void Animate(float Dt, bool bAiming); void Swing(float Length); void Fire(); void Reload(float Length); void Flinch(bool bHard, const FVector& Way = FVector::ZeroVector); void Dash(); void Die(const FVector& Dir); void Freeze(bool b); void Fall();
 	FVector Chest() const { return GetActorLocation() + FVector(0, 0, 120 * Size); } FVector Hand() const; FVector Muzzle() const; EDSStyle Style() const; float Contact() const; void Hitch(float Secs); void StopSwing();
 	FString Id, Weapon; EDSKind Kind = EDSKind::Player; FJson Data; float Size = 1; bool bGone = false; double DeadFor = 0;
 	FVector2D Vel = FVector2D::ZeroVector, Knock = FVector2D::ZeroVector; double Cooldown = 0; bool bLight = false;
