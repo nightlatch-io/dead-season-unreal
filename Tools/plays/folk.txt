@@ -1,0 +1,67 @@
+# everyone at home has a body and does their job; then night, a horde, and someone who comes along
+wait 1
+new sam
+wait 0.5
+close
+god
+level palisade 2
+level garden 2
+level woodshed 2
+level workshop 2
+level watchtower 2
+level bunkhouse 2
+level infirmary 1
+hour 10
+day 3
+join_us mara
+join_us tobias
+join_us lena
+join_us jonah
+join_us wren
+join_us aldous
+job mara farm
+job tobias timber
+job lena craft
+job jonah guard
+job wren medic
+job aldous idle
+wait 1
+tp -8 4
+wait 3
+folk start
+expect doing mara Work
+expect doing tobias Work
+expect doing lena Work
+shot 1_garden
+tp -14 -5
+wait 2
+shot 2_wood
+tp 14 9
+wait 2
+shot 3_shop
+wait 30
+folk later
+tp 0 6
+wait 1
+shot 4_yard
+hour 23
+wait 26
+folk night
+expect doing tobias Sleep
+expect doing jonah Watch
+tp 9 -18
+wait 1.5
+shot 5_beds
+day 5
+raid
+tp 0 14
+wait 3
+expect doing jonah Watch
+expect doing mara Shelter
+wait 14
+folk raid
+dead
+shot 6_raid
+wait 20
+dead
+say end

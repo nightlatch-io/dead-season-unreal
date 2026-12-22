@@ -7,6 +7,7 @@
 #include "World/DSPerson.h"
 #include "DSWorld.generated.h"
 
+class UDSWorkplaces; class UStateTree; enum class EDSAsk : uint8; enum class EDSDo : uint8;
 class UDSGame; class ACameraActor; class UDirectionalLightComponent; class USkyLightComponent; class UExponentialHeightFogComponent; class UPostProcessComponent; class UMaterialInstanceDynamic; class UAudioComponent;
 
 struct FDSToast { FString Text, Kind; double Until = 0; };
@@ -39,6 +40,9 @@ public:
 	TSharedPtr<class FDSNet> Net; void OpenJoin(); void OpenAddress(); void LeaveLoot(const FString& Id, const FDSStore& Left); bool LootOpen(const FString& Id) const; void DropBag(const FVector& At, const FDSStore& Items); void FellTree(int32 I, const FVector& From); void BurnNest(int32 I); void RescueAt(int32 I, bool bNote);
 	TSharedPtr<class FDSGuide> Guide; void StartGuide(); void Say(const FString& T, bool bCut = false);      // reads recorded lines aloud, silent for the rest
 	FDSGoal GoalOf(const FString& Quest) const, Goal() const; FVector Through(const FVector& To) const;          // round by the gate when the wall is between
+	// minds (AI/DSMinds.cpp), called by the State Trees
+	bool Is(ADSPerson* P, EDSAsk A) const; void Begin(ADSPerson* P, EDSDo D); bool Act(ADSPerson* P, EDSDo D, float Dt); void Finish(ADSPerson* P, EDSDo D);
+	void Alert(ADSPerson* Z, const FVector& At); ADSPerson* BodyOf(const FString& Id) const; FString DoingText(const FString& Id) const; void Tell(const FString& Id, bool bStay); void OpenTalk(const FString& Id); TWeakObjectPtr<ADSPerson> NearFolk;
 	FVector AimDir = FVector::ForwardVector; bool bGod = false;
 private:
 	friend class FDSPlay; FString SwungWith; double WindT = 0;
@@ -48,8 +52,12 @@ private:
 	double RaidT = 0, GuardT = 0, SpawnT = 9, NeedsT = 0, FlowT = 0, DodgeT = 0, SafeT = 0, StillT = 0, StepT = 0, Dist = 18, Shake = 0, DeadT = 0, Pressure = 1, SkyT = 0, SearchFx = 0; bool bRun = false, bFlowOk = false; FVector DodgeDir, CamAt = FVector::ZeroVector, LeaveTo; TMap<FString, double> NestT; int32 SearchSpot = -1, Drops = 0; FString PendingArea; FDelegateHandle H[9];
 	UPROPERTY() TMap<FString, TObjectPtr<UAudioComponent>> Beds; void StepSound(float Dt);
 	UPROPERTY() TObjectPtr<UAudioComponent> Voice; TArray<FString> VoiceQ; void StepVoice();
+	UPROPERTY() TObjectPtr<UStateTree> InfectedMind; UPROPERTY() TObjectPtr<UStateTree> SurvivorMind; UPROPERTY() TObjectPtr<UDSWorkplaces> Works; int32 WorkGen = 0; double FolkT = 0; FVector Lead = FVector::ForwardVector;
+	void Think(ADSPerson* P, float Dt); void Sense(ADSPerson* Z, float Dt); bool Notices(const ADSPerson* Z, const ADSPerson* X, double Sight) const; double Pace(const ADSPerson* Z) const; bool Stalk(ADSPerson* Z, const FVector& To, double Speed, float Dt); bool ActDead(ADSPerson* Z, EDSDo D, float Dt);
+	ADSPerson* Arrive(const FString& Id, const FVector& At, bool bSettle); void StepFolk(bool bNow); void LayWork(); void Watchful(ADSPerson* P); bool GoTo(ADSPerson* P, const FVector& To, double Speed, float Dt); bool TakePost(ADSPerson* P, const FString& Place, const FString& Act); bool AtPost(ADSPerson* P, double Speed, float Dt, bool bOnto = false);
+	bool ActFriend(ADSPerson* P, EDSDo D, float Dt); bool ActRest(ADSPerson* P, bool bIndoors, double Speed, float Dt); bool ActWork(ADSPerson* P, double Speed, float Dt); void CallOut();
 	void StepPlayer(float Dt); void StepNeeds(float Dt); bool BodyDue(const ADSPerson* P) const; void StepFriend(ADSPerson* P, float Dt); void StepDead(ADSPerson* Z, float Dt); void StepWorld(float Dt); void StepCamera(float Dt); void StepSky(float Dt, bool bNow); void StepBits(float Dt);
 	void Swing(); void Shoot(); void MeleeLands(); void StartReload(); void FinishReload(); void Cycle(int32 D); void Wear(); void Rearm(); void LoseGear(ADSPerson* P); void QuickUse(); void CancelSearch(); void FinishSearch(); void Chop(double Range, double Arc, const FJson& W); FVector Assist(const FVector& Dir, double Cone, double Range) const;
-	bool Route(const ADSPerson* Z, const FVector& To, FVector& Out) const; FVector RaidGoal(const ADSPerson* Z) const; bool WalkTo(ADSPerson* P, const FVector& To, double Speed, float Dt); void TryWall(ADSPerson* Z); bool Reach(const ADSPerson* A, const ADSPerson* B) const; void Kill(ADSPerson* Z, const FVector& Dir); void Blast(const FVector& P, double R, double Dmg);
+	bool Route(const ADSPerson* Z, const FVector& To, FVector& Out) const; bool WalkTo(ADSPerson* P, const FVector& To, double Speed, float Dt); bool Reach(const ADSPerson* A, const ADSPerson* B) const; void Kill(ADSPerson* Z, const FVector& Dir); void Blast(const FVector& P, double R, double Dmg);
 	void Spray(const FVector& P, const FVector& Dir, FLinearColor C, int32 N, bool bGlow); void Tracer(const FVector& A, const FVector& B); void Rumble(float Power, float Secs); FVector Offscreen(double A, double B) const; void ClearPeople(); void Hook(); void Unhook(); void GiveOrDrop(const FDSStore& Items, const FVector& At); void AutoDeposit(); void SetGate(bool bInstant); FDSSurvivor* Me() const;
 };

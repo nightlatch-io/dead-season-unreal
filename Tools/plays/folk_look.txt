@@ -1,0 +1,66 @@
+# close pictures of people working, carrying, sleeping and on watch
+wait 1
+new sam
+wait 0.5
+close
+god
+level garden 2
+level woodshed 2
+level workshop 2
+level watchtower 2
+level bunkhouse 2
+level infirmary 1
+hour 10
+day 3
+join_us mara
+join_us tobias
+join_us lena
+join_us jonah
+join_us wren
+join_us aldous
+job mara farm
+job tobias timber
+job lena craft
+job jonah guard
+job wren medic
+job aldous idle
+press zoomin
+press zoomin
+press zoomin
+wait 22
+folk a
+tp -10 9
+wait 1.5
+shot a1
+wait 0.5
+shot a2
+tp -9 -6
+wait 1.6
+shot b1
+wait 0.6
+shot b2
+tp 11 9
+wait 1.3
+shot c1
+wait 0.4
+shot c2
+tp -3 1
+wait 6
+shot d1
+wait 6
+shot d2
+wait 6
+shot d3
+folk d
+hour 23
+wait 30
+tp 9 -18.6
+wait 1.5
+shot e1
+folk e
+tp -16 -15.5
+wait 1.5
+shot e2
+tp -2.5 -7
+wait 1.5
+shot e3

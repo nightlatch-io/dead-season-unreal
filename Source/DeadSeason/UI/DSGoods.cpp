@@ -76,7 +76,7 @@ bool ADSWorld::GiveJob(const FString& Id, const FString& Job)
 {
 	if (Net->Guest()) { if (Job == TEXT("expedition")) { Toast(TEXT("Only the host can take people along."), TEXT("warn")); return false; } FJson Q = FDSNet::Msg(TEXT("job")); Q->SetStringField(TEXT("id"), Id); Q->SetStringField(TEXT("job"), Job); Net->AskRaw(Q); return true; }
 	if (const FString Y = S().WhyNot(Id, Job); !Y.IsEmpty()) { Toast(Y, TEXT("warn")); return false; } S().SetJob(Id, Job); Net->Dirty();
-	if (Job == TEXT("expedition") && Player && !People.ContainsByPredicate([&](const TObjectPtr<ADSPerson>& Q) { return Q->Id == Id && !Q->bGone; })) { ADSPerson* F = GetWorld()->SpawnActor<ADSPerson>(Area->Grid.Nearest(Player->GetActorLocation() + FVector(-200, 0, 0)), FRotator::ZeroRotator); F->Setup(EDSKind::Friend, Id); F->Slot = FVector2D(-1.6, S().Followers().Num() > 1 ? 1.8 : -1.8); People.Add(F); }
+	if (ADSPerson* P = BodyOf(Id)) P->bStay = false; StepFolk(false);
 	return true;
 }
 void ADSWorld::OpenJobs(const FString& Id)
@@ -87,6 +87,19 @@ void ADSWorld::OpenJobs(const FString& Id)
 		TArray<FJson> L = List(TEXT("jobs")); auto Sk = [Id](const FJson& J) { const FString K = Str(J, TEXT("skill")); return K.IsEmpty() ? 0.0 : Num(Obj(Entry(TEXT("survivors"), Id), TEXT("skills")), *K, 2); }; auto Can = [this, Id](const FJson& J) { return S().WhyNot(Id, Str(J, TEXT("id"))).IsEmpty(); };
 		L.StableSort([&](const FJson& A, const FJson& B) { const bool a = Can(A), b = Can(B); return a != b ? a : Sk(A) > Sk(B); });
 		for (const FJson& J : L) { const FString K = Str(J, TEXT("id")), Why = S().WhyNot(Id, K), Ex = S().Expect(Id, K); FDSRow R; R.Key = K; R.Text = Str(J, TEXT("name")); R.bMark = S().Roster[Id].Job == K; R.bOn = Why.IsEmpty(); R.Sub = !R.bOn ? Why : Ex.IsEmpty() ? Str(J, TEXT("desc")) : Ex; const int32 N = S().Slots(K); const double V = Sk(J); R.Right = R.bMark ? FString(TEXT("Now")) : N >= 0 ? FString::Printf(TEXT("%d of %d"), S().CountJob(K), N) : FString(); R.Help = Str(J, TEXT("desc")) + (V > 0 ? FString::Printf(TEXT(" Skill %d of 5."), int32(V)) : FString()); if (V >= 4 && R.bOn) R.Tint = Good; R.UseText = TEXT("Assign"); R.Do = [this, Id, K] { if (GiveJob(Id, K)) Menus.Close(); }; X.Rows.Add(R); }
+	}; Menus.Open(M);
+}
+/** Walk up to somebody and have a word: orders, a job, their gear. */
+void ADSWorld::OpenTalk(const FString& Id)
+{
+	FDSMenu M; M.Name = TEXT("talk"); M.bPopup = true; M.Title = FDSState::FullName(Id);
+	M.Fill = [this, Id](FDSMenu& X)
+	{
+		const FDSSurvivor* P = S().Roster.Find(Id); if (!P || !P->bAlive) { X.Body = TEXT("They're gone."); return; } const bool bWith = P->Job == TEXT("expedition"); const ADSPerson* B = BodyOf(Id); const TArray<FString> Il = S().Ails(Id); X.Body = DoingText(Id) + (Il.Num() ? TEXT(". ") + FString::Join(Il, TEXT(", ")) : FString()) + TEXT(".");
+		auto Add = [&](const TCHAR* T, const FString& Sub, TFunction<void()> Do, const FString& Why = FString()) { FDSRow R; R.Text = R.Key = T; R.Sub = Why.IsEmpty() ? Sub : Why; R.bOn = Why.IsEmpty(); R.Do = Do; X.Rows.Add(R); };
+		if (bWith) { const bool b = B && B->bStay; Add(b ? TEXT("Follow me") : TEXT("Wait here"), FString(), [this, Id, b] { Tell(Id, !b); Menus.Close(); }); }
+		if (Home()) { if (!bWith) Add(TEXT("Come with me"), FString(), [this, Id] { if (GiveJob(Id, TEXT("expedition"))) Menus.Close(); }, Net->Guest() ? FString(TEXT("Only the host can take people along.")) : S().WhyNot(Id, TEXT("expedition"))); else Add(TEXT("Stay home"), FString(), [this, Id] { if (GiveJob(Id, TEXT("idle"))) Menus.Close(); }); Add(TEXT("Give a job"), Str(FDSState::JobDef(P->Job), TEXT("name")), [this, Id] { OpenJobs(Id); }); }
+		Add(TEXT("Gear"), FString(), [this, Id] { OpenGear(Id); });
 	}; Menus.Open(M);
 }
 void ADSWorld::OpenWho(const FString& Job)

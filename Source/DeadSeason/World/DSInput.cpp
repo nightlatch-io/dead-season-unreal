@@ -14,7 +14,7 @@ static const TArray<FBind>& Binds()
 		{ EDS::ZoomIn, { EKeys::MouseScrollUp, EKeys::Equals }, { EKeys::Gamepad_DPad_Up } }, { EDS::ZoomOut, { EKeys::MouseScrollDown, EKeys::Hyphen }, { EKeys::Gamepad_DPad_Down } },
 		{ EDS::Up, { EKeys::W, EKeys::Up }, { EKeys::Gamepad_DPad_Up } }, { EDS::Down, { EKeys::S, EKeys::Down }, { EKeys::Gamepad_DPad_Down } }, { EDS::Left, { EKeys::A, EKeys::Left }, { EKeys::Gamepad_DPad_Left } }, { EDS::Right, { EKeys::D, EKeys::Right }, { EKeys::Gamepad_DPad_Right } },
 		{ EDS::Accept, { EKeys::Enter, EKeys::SpaceBar }, { EKeys::Gamepad_FaceButton_Bottom } }, { EDS::Back, { EKeys::Escape, EKeys::BackSpace }, { EKeys::Gamepad_FaceButton_Right } }, { EDS::TabNext, { EKeys::E }, { EKeys::Gamepad_RightShoulder } }, { EDS::TabPrev, { EKeys::Q }, { EKeys::Gamepad_LeftShoulder } },
-		{ EDS::Alt, { EKeys::X }, { EKeys::Gamepad_FaceButton_Left } }, { EDS::Click, { EKeys::LeftMouseButton }, {} } };
+		{ EDS::Alt, { EKeys::X }, { EKeys::Gamepad_FaceButton_Left } }, { EDS::Click, { EKeys::LeftMouseButton }, {} }, { EDS::Order, { EKeys::G }, { EKeys::Gamepad_RightThumbstick } } };
 	return B;
 }
 void FDSInput::Begin() { FMemory::Memcpy(Was, Held, sizeof(Held)); for (int32 I = 0; I < int32(EDS::Count); ++I) { if (!Held[I]) Swallow[I] = false; Held[I] = false; } Move = Aim = FVector2D::ZeroVector; bMouseMoved = false; }
@@ -53,6 +53,6 @@ FString FDSInput::Prompt(EDS A, bool bPad)
 	case EDS::Interact: return bPad ? TEXT("A") : TEXT("E"); case EDS::Accept: return bPad ? TEXT("A") : TEXT("Enter"); case EDS::Back: return bPad ? TEXT("B") : TEXT("Esc"); case EDS::Dodge: return bPad ? TEXT("B") : TEXT("Space");
 	case EDS::Reload: return bPad ? TEXT("X") : TEXT("R"); case EDS::Alt: return TEXT("X"); case EDS::Pack: return bPad ? TEXT("Y") : TEXT("Tab"); case EDS::Attack: return bPad ? TEXT("RT") : TEXT("Left click"); case EDS::Aim: return bPad ? TEXT("LT") : TEXT("Right click");
 	case EDS::Quick: return bPad ? TEXT("D-pad left") : TEXT("Q"); case EDS::Torch: return bPad ? TEXT("D-pad right") : TEXT("F"); case EDS::Pause: return bPad ? TEXT("Menu") : TEXT("Esc"); case EDS::Journal: return bPad ? TEXT("View") : TEXT("J");
-	case EDS::TabNext: return bPad ? TEXT("RB") : TEXT("E"); case EDS::TabPrev: return bPad ? TEXT("LB") : TEXT("Q"); case EDS::Sprint: return bPad ? TEXT("L3") : TEXT("Shift"); default: return FString();
+	case EDS::TabNext: return bPad ? TEXT("RB") : TEXT("E"); case EDS::TabPrev: return bPad ? TEXT("LB") : TEXT("Q"); case EDS::Order: return bPad ? TEXT("R3") : TEXT("G"); case EDS::Sprint: return bPad ? TEXT("L3") : TEXT("Shift"); default: return FString();
 	}
 }

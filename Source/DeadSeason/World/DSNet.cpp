@@ -91,7 +91,7 @@ void FDSNet::Tick(float Dt)
 TSharedPtr<FJsonValue> FDSNet::Row(ADSPerson* P)
 {
 	if (!P->NetId) P->NetId = ++NextId; TArray<TSharedPtr<FJsonValue>> R; auto N = [&](double V) { R.Add(MakeShared<FJsonValueNumber>(V)); }; const FVector L = P->GetActorLocation();
-	N(P->NetId); R.Add(MakeShared<FJsonValueString>(P->Id)); N(P->Kind == EDSKind::Dead); N(FMath::RoundToInt32(L.X)); N(FMath::RoundToInt32(L.Y)); N(FMath::RoundToInt32(P->GetActorRotation().Yaw)); N(FMath::RoundToInt32(P->Vel.X * 100)); N(FMath::RoundToInt32(P->Vel.Y * 100)); N(P->Acts); N(P->ActKind); N(P->bLight); R.Add(MakeShared<FJsonValueString>(P->Weapon)); return MakeShared<FJsonValueArray>(R);
+	N(P->NetId); R.Add(MakeShared<FJsonValueString>(P->Id)); N(P->Kind == EDSKind::Dead); N(FMath::RoundToInt32(L.X)); N(FMath::RoundToInt32(L.Y)); N(FMath::RoundToInt32(P->GetActorRotation().Yaw)); N(FMath::RoundToInt32(P->Vel.X * 100)); N(FMath::RoundToInt32(P->Vel.Y * 100)); N(P->Acts); N(P->ActKind); N(P->bLight); R.Add(MakeShared<FJsonValueString>(P->Weapon)); R.Add(MakeShared<FJsonValueString>(P->Load)); N(P->Lying()); N(FMath::RoundToInt32(L.Z)); return MakeShared<FJsonValueArray>(R);
 }
 ADSPerson* FDSNet::Make(const FString& Sid, bool bDead, const FVector& At)
 {
@@ -99,8 +99,8 @@ ADSPerson* FDSNet::Make(const FString& Sid, bool bDead, const FVector& At)
 }
 void FDSNet::Apply(ADSPerson* P, const TArray<TSharedPtr<FJsonValue>>& R)
 {
-	auto N = [&](int32 I) { double V = 0; R[I]->TryGetNumber(V); return Safe(V, -1e6, 1e6); }; const FVector2D Hs = W.Area->HalfSize() * 100; P->WantAt = FVector(FMath::Clamp(N(3), -Hs.Y, Hs.Y), FMath::Clamp(N(4), -Hs.X, Hs.X), 0); P->WantYaw = N(5); P->WantVel = FVector2D(N(6), N(7)).GetClampedToMaxSize(2500) / 100; P->WantAge = 0;
-	if (P->Kind != EDSKind::Dead) { FString We; R[11]->TryGetString(We); if (We != P->Weapon && Weapon(We)) P->Hold(We); if (const bool b = N(10) > 0; b != P->bLight) { P->bLight = b; if (P->Torch) P->Torch->SetVisibility(b); } }
+	auto N = [&](int32 I) { double V = 0; R[I]->TryGetNumber(V); return Safe(V, -1e6, 1e6); }; const FVector2D Hs = W.Area->HalfSize() * 100; P->WantAt = FVector(FMath::Clamp(N(3), -Hs.Y, Hs.Y), FMath::Clamp(N(4), -Hs.X, Hs.X), R.Num() > 14 ? FMath::Clamp(N(14), 0.0, 600.0) : 0); P->WantYaw = N(5); P->WantVel = FVector2D(N(6), N(7)).GetClampedToMaxSize(2500) / 100; P->WantAge = 0;
+	if (P->Kind != EDSKind::Dead) { FString We; R[11]->TryGetString(We); if (We != P->Weapon && Weapon(We)) P->Hold(We); if (R.Num() > 14) { FString Lo; R[12]->TryGetString(Lo); P->Carry(Lo); P->Lie(N(13) > 0); } if (const bool b = N(10) > 0; b != P->bLight) { P->bLight = b; if (P->Torch) P->Torch->SetVisibility(b); } }
 	const int32 A = int32(N(8)), K = int32(N(9)); if (A == P->SeenActs) return; const bool bFirst = P->SeenActs < 0; P->SeenActs = A; if (bFirst) return; const FVector At = P->GetActorLocation();
 	if (K == 1) { P->Swing(0.5f); W.Play(P->Kind == EDSKind::Dead ? TEXT("groan") : TEXT("swing"), &At, 0.6f); } else if (K == 2) { P->Fire(); const FString M = Str(Weapon(P->Weapon), TEXT("model")); W.Play(M == TEXT("shotgun") ? TEXT("shotgun") : M == TEXT("crossbow") ? TEXT("bow") : M == TEXT("rifle") ? TEXT("rifle") : TEXT("gunshot"), &At); W.Tracer(P->Hand(), P->Hand() + P->GetActorForwardVector() * 900); } else if (K == 3) P->Reload(2); else if (K == 4) P->Dash();
 }
@@ -170,6 +170,7 @@ void FDSNet::FromGuest(FPeer& P, const FString& K, const FJson& M)
 	if (K == TEXT("fell")) { const int32 T = W.Area->Trees.IndexOfByPredicate([&](const FDSTree& X) { return X.Key == Id; }); if (T >= 0) W.FellTree(T, At); return; }
 	if (K == TEXT("burn")) { if (Sp >= 0 && W.Area->Spots[Sp].Type == TEXT("nest") && G.NestsActive(W.Area->Id)) W.BurnNest(Sp); return; }
 	if (K == TEXT("rescue")) { if (Sp >= 0 && W.Area->Spots[Sp].Type == TEXT("rescue")) W.RescueAt(Sp, false); return; }
+	if (K == TEXT("order")) { W.Tell(Id, N > 0); return; }
 	if (!W.Home()) return;
 	if (K == TEXT("take")) Gift(P, [&] { G.TakeFromStash(P.Sid, Id, FMath::Clamp(int32(N), 1, 100)); }); else if (K == TEXT("craft")) Gift(P, [&] { G.Craft(Id, P.Sid); }); else if (K == TEXT("build")) { if (Entry(TEXT("buildings"), Id) && G.Unlock(Id)) G.StartBuild(Id); Dirty(); }
 	else if (K == TEXT("job")) { const FString J = Str(M, TEXT("job")); if (FDSState::JobDef(J) && J != TEXT("expedition") && Id != G.Player && !Taken(Id)) { G.SetJob(Id, J); Dirty(); } }

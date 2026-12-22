@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 class APlayerController;
 
-enum class EDS : uint8 { Interact, Dodge, Reload, Pack, Attack, Aim, Next, Prev, Sprint, SprintHold, Torch, Quick, Pause, Journal, ZoomIn, ZoomOut, Up, Down, Left, Right, Accept, Back, TabNext, TabPrev, Alt, Click, Count };
+enum class EDS : uint8 { Interact, Dodge, Reload, Pack, Attack, Aim, Next, Prev, Sprint, SprintHold, Torch, Quick, Pause, Journal, ZoomIn, ZoomOut, Up, Down, Left, Right, Accept, Back, TabNext, TabPrev, Alt, Click, Order, Count };
 
 /** Every device turned into named actions, read once a frame. Game and menus only ever see this, so tests can play by filling it in. */
 struct FDSInput

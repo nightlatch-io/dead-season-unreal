@@ -1,4 +1,5 @@
 #include "World/DSPlay.h"
+#include "AI/DSMind.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -18,7 +19,7 @@ TSharedPtr<FDSPlay> FDSPlay::Make() { return nullptr; } void FDSPlay::Tick(ADSWo
 #else
 static int32 KeyOf(const FString& N)
 {
-	static const TCHAR* K[] = { TEXT("interact"), TEXT("dodge"), TEXT("reload"), TEXT("pack"), TEXT("attack"), TEXT("aim"), TEXT("next"), TEXT("prev"), TEXT("sprint"), TEXT("sprinthold"), TEXT("torch"), TEXT("quick"), TEXT("pause"), TEXT("journal"), TEXT("zoomin"), TEXT("zoomout"), TEXT("up"), TEXT("down"), TEXT("left"), TEXT("right"), TEXT("accept"), TEXT("back"), TEXT("tabnext"), TEXT("tabprev"), TEXT("alt"), TEXT("click") };
+	static const TCHAR* K[] = { TEXT("interact"), TEXT("dodge"), TEXT("reload"), TEXT("pack"), TEXT("attack"), TEXT("aim"), TEXT("next"), TEXT("prev"), TEXT("sprint"), TEXT("sprinthold"), TEXT("torch"), TEXT("quick"), TEXT("pause"), TEXT("journal"), TEXT("zoomin"), TEXT("zoomout"), TEXT("up"), TEXT("down"), TEXT("left"), TEXT("right"), TEXT("accept"), TEXT("back"), TEXT("tabnext"), TEXT("tabprev"), TEXT("alt"), TEXT("click"), TEXT("order") };
 	static_assert(UE_ARRAY_COUNT(K) == int32(EDS::Count)); for (int32 I = 0; I < int32(EDS::Count); ++I) if (N == K[I]) return I; UE_LOG(LogDSPlay, Error, TEXT("no key %s"), *N); return 0;
 }
 TSharedPtr<FDSPlay> FDSPlay::Make()
@@ -71,7 +72,9 @@ void FDSPlay::Next(ADSWorld& W)
 	else if (C == TEXT("spawn")) { if (!W.Player || !W.Spawn(A[1], W.Player->GetActorLocation() + FVector(N(2) * 100, N(3) * 100, 0))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: can't spawn %s"), At, *A[1]); } }
 	else if (C == TEXT("unplug")) bUnplug = true;
 	else if (C == TEXT("step")) { const int32 Is = W.Guide ? W.Guide->Step : -1; if (Is != int32(N(1))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: tutorial step %d, wanted %s"), At, Is, *A[1]); } else Say(TEXT("ok   step ") + A[1]); }
-	else if (C == TEXT("dead")) { for (auto& Z : W.People) if (Z->Kind == EDSKind::Dead && !Z->bGone) { const FVector2D Q = DSData::ToData(Z->GetActorLocation()), G = DSData::ToData(Z->Goal); Say(FString::Printf(TEXT("dead %.1f,%.1f mind %d goal %.1f,%.1f hp %.0f T %.1f"), Q.X, Q.Y, int32(Z->Mind), G.X, G.Y, Z->Hp, Z->T)); } }
+	else if (C == TEXT("dead")) { for (auto& Z : W.People) if (Z->Kind == EDSKind::Dead && !Z->bGone) { const FVector2D Q = DSData::ToData(Z->GetActorLocation()), G = DSData::ToData(Z->Goal); Say(FString::Printf(TEXT("dead %.1f,%.1f %s goal %.1f,%.1f hp %.0f T %.1f"), Q.X, Q.Y, *StaticEnum<EDSDo>()->GetNameStringByValue(int64(Z->Doing)), G.X, G.Y, Z->Hp, Z->T)); } }
+	else if (C == TEXT("folk")) { for (auto& F : W.People) if (F->Kind == EDSKind::Friend) { const FVector2D Q = DSData::ToData(F->GetActorLocation()); Say(FString::Printf(TEXT("%s %s job %s %s at %.1f,%.1f up %.0f post %s phase %d load %s holds %s"), *Rest, *F->Id, *S.Roster[F->Id].Job, *StaticEnum<EDSDo>()->GetNameStringByValue(int64(F->Doing)), Q.X, Q.Y, F->GetActorLocation().Z, F->bPost ? *F->PostKey : TEXT("-"), F->Phase, *F->Load, *F->Weapon)); } }
+	else if (C == TEXT("join_us")) { S.Rescue(A[1], TEXT("")); } else if (C == TEXT("job")) { if (!S.SetJob(A[1], A[2])) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: %s can't do %s: %s"), At, *A[1], *A[2], *S.WhyNot(A[1], A[2])); } }
 	else if (C == TEXT("say"))
 	{
 		const FDSMenu* M = W.Menus.Top(); const FDSSurvivor* P = S.Roster.Find(S.Player); const FVector2D L = W.Player ? DSData::ToData(W.Player->GetActorLocation()) : FVector2D::ZeroVector;
@@ -83,6 +86,7 @@ void FDSPlay::Next(ADSWorld& W)
 		if (A[1] == TEXT("menu")) { Got = M ? M->Name : TEXT("none"); b = Got == Want; } else if (A[1] == TEXT("area")) { Got = W.Area->Id; b = Got == Want; } else if (A[1] == TEXT("kills")) { Got = FString::FromInt(S.Kills); b = S.Kills >= int32(N(2)); } else if (A[1] == TEXT("alivebelow")) { Got = FString::FromInt(W.Alive()); b = W.Alive() < int32(N(2)); }
 		else if (A[1] == TEXT("near")) { Got = W.Area->Spots.IsValidIndex(W.NearSpot) ? W.Area->Spots[W.NearSpot].Label : TEXT("none"); b = Got.Contains(Want); } else if (A[1] == TEXT("row")) { Got = M && M->Rows.IsValidIndex(M->Index) ? M->Rows[M->Index].Text : TEXT("none"); b = Got.Contains(Want); }
 		else if (A[1] == TEXT("at")) { const FVector2D L = W.Player ? DSData::ToData(W.Player->GetActorLocation()) : FVector2D::ZeroVector; Got = FString::Printf(TEXT("%.1f %.1f"), L.X, L.Y); b = FVector2D::Distance(L, { N(2), N(3) }) < 1.5; }          // expect at <x> <z>
+		else if (A[1] == TEXT("doing")) { const ADSPerson* F = W.BodyOf(A[2]); Got = F ? StaticEnum<EDSDo>()->GetNameStringByValue(int64(F->Doing)) : TEXT("not here"); b = Got == A[3]; }          // expect doing <who> <what>
 		if (b) Say(TEXT("ok   ") + Rest); else { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: expected %s, got %s"), At, *Rest, *Got); }
 	}
 	else { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("don't know '%s'"), *Ln); }
@@ -96,7 +100,7 @@ void FDSPlay::Tick(ADSWorld& W, float Dt)
 		if (!(M && (K == EDS::Accept || K == EDS::Interact) && M->Rows.IsValidIndex(M->Index) && M->Rows[M->Index].Text == TEXT("Quit"))) Keys.Add(int32(K)); if (K == EDS::Accept) Move = FVector2D::ZeroVector; else Move = { R.FRandRange(-1, 1), R.FRandRange(-1, 1) };
 	}
 	// menus get real controller events through Slate, exactly as a pad would send them
-	static const TMap<EDS, FKey> Pad = { { EDS::Accept, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Interact, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Back, EKeys::Gamepad_FaceButton_Right }, { EDS::Alt, EKeys::Gamepad_FaceButton_Left }, { EDS::Pack, EKeys::Gamepad_FaceButton_Top }, { EDS::Up, EKeys::Gamepad_DPad_Up }, { EDS::Down, EKeys::Gamepad_DPad_Down }, { EDS::Left, EKeys::Gamepad_DPad_Left }, { EDS::Right, EKeys::Gamepad_DPad_Right }, { EDS::TabNext, EKeys::Gamepad_RightShoulder }, { EDS::TabPrev, EKeys::Gamepad_LeftShoulder }, { EDS::Pause, EKeys::Gamepad_Special_Right }, { EDS::Journal, EKeys::Gamepad_Special_Left }, { EDS::Attack, EKeys::Gamepad_RightTrigger }, { EDS::Aim, EKeys::Gamepad_LeftTrigger } };
+	static const TMap<EDS, FKey> Pad = { { EDS::Accept, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Interact, EKeys::Gamepad_FaceButton_Bottom }, { EDS::Back, EKeys::Gamepad_FaceButton_Right }, { EDS::Alt, EKeys::Gamepad_FaceButton_Left }, { EDS::Pack, EKeys::Gamepad_FaceButton_Top }, { EDS::Up, EKeys::Gamepad_DPad_Up }, { EDS::Down, EKeys::Gamepad_DPad_Down }, { EDS::Left, EKeys::Gamepad_DPad_Left }, { EDS::Right, EKeys::Gamepad_DPad_Right }, { EDS::TabNext, EKeys::Gamepad_RightShoulder }, { EDS::TabPrev, EKeys::Gamepad_LeftShoulder }, { EDS::Pause, EKeys::Gamepad_Special_Right }, { EDS::Journal, EKeys::Gamepad_Special_Left }, { EDS::Attack, EKeys::Gamepad_RightTrigger }, { EDS::Aim, EKeys::Gamepad_LeftTrigger }, { EDS::Order, EKeys::Gamepad_RightThumbstick } };
 	auto Send = [](const FKey& K, bool bDown) { const FKeyEvent E(K, FModifierKeysState(), 0, false, 0, 0); if (bDown) FSlateApplication::Get().ProcessKeyDownEvent(E); else FSlateApplication::Get().ProcessKeyUpEvent(E); };
 	for (auto It = Sent.CreateIterator(); It; ++It) if (!Keys.Contains(*It)) { Send(Pad[EDS(*It)], false); It.RemoveCurrent(); } for (auto It = Game.CreateIterator(); It; ++It) if (!Keys.Contains(*It)) It.RemoveCurrent();
 	const bool bMenu = W.Menus.Any(); for (int32 K : Keys) if (bMenu && !Sent.Contains(K) && !Game.Contains(K) && Pad.Contains(EDS(K))) { Sent.Add(K); Send(Pad[EDS(K)], true); }

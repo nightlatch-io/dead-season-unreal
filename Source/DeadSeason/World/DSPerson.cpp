@@ -54,6 +54,17 @@ void ADSPerson::Hold(const FString& W)
 	const double Sc = M == TEXT("axe") ? 1.3 : 1, At = bGun ? (bLongGun ? 0.3 : 0.2) : Style() == EDSStyle::Thrust ? 0.3 : Style() == EDSStyle::OneHand ? 0.12 : 0.2; FVector Grip = B.GetCenter(); Grip[Long] = bFlip ? FMath::Lerp(B.Max[Long], B.Min[Long], At) : FMath::Lerp(B.Min[Long], B.Max[Long], At); if (bGun) Grip[Mid] = FMath::Lerp(B.Min[Mid], B.Max[Mid], 0.35);
 	Barrel = B.GetCenter(); Barrel[Long] = bFlip ? B.Min[Long] : B.Max[Long]; Item->SetRelativeScale3D(FVector(Sc)); Item->SetRelativeLocationAndRotation(G.Local(G.Palm) - Q.RotateVector(Grip * Sc), Q);
 }
+void ADSPerson::Carry(const FString& What)
+{
+	if (What == Load) return; Load = What; const FJson D = DSData::Entry(TEXT("loads"), What); UStaticMesh* S = D ? ADSArea::MeshOf(TEXT("Props/") + DSData::Str(D, TEXT("model"))) : nullptr;
+	if (!Arms) { if (!S) return; Arms = NewObject<UStaticMeshComponent>(this); Arms->SetupAttachment(RootComponent); Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision); Arms->RegisterComponent(); }
+	Arms->SetStaticMesh(S); Arms->SetVisibility(S != nullptr); if (!S) return; const FBox B = S->GetBoundingBox(); const FVector Z = B.GetSize(); const double K = DSData::Num(D, TEXT("size"), 0.5) * 100 / FMath::Max(1.0, Z.GetMax()); const FRotator R(0, Z.X > Z.Y ? 90 : 0, 0);
+	Arms->SetRelativeScale3D(FVector(K)); Arms->SetRelativeLocationAndRotation(FVector(30 + FMath::Min(Z.X, Z.Y) * K / 2, 0, 112) - R.RotateVector(B.GetCenter() * K), R);
+}
+void ADSPerson::Lie(bool b)
+{
+	if (b == bLying) return; bLying = b; const FQuat Q = FRotator(0, -90, 0).Quaternion(); Body->SetRelativeLocationAndRotation(b ? FVector(88, 0, 14) : FVector::ZeroVector, b ? FRotator(90, 0, 0).Quaternion() * Q : Q);
+}
 EDSStyle ADSPerson::Style() const
 {
 	const FString N = DSData::Str(DSData::Weapon(Weapon), TEXT("style")), M = DSData::Str(DSData::Weapon(Weapon), TEXT("model")); if (Kind == EDSKind::Dead || M.IsEmpty() || M == TEXT("none") || DSData::Has(DSData::Weapon(Weapon), TEXT("ammo"))) return EDSStyle::None;
@@ -82,7 +93,7 @@ void ADSPerson::Animate(float Dt, bool bAiming)
 {
 	if (Flash > 0) { Flash = FMath::Max(0.f, Flash - Dt * 1.6f); for (auto& S : Skins) S->SetScalarParameterValue(TEXT("Flash"), Flash); }
 	UDSAnim* A = Anim(); if (!A || bGone) return; A->Hit.bArmed = Kind != EDSKind::Dead && Item->GetStaticMesh() != nullptr; A->Hit.bGun = bGun;
-	const double V = Vel.Size(); const bool bReady = bGun && Kind != EDSKind::Dead && bAiming; const TCHAR* Set = bLongGun ? TEXT("Rifle") : TEXT("Pistol");
+	const double V = bLying ? 0 : Vel.Size(); const bool bArms = !Load.IsEmpty(), bReady = bArms || (bGun && Kind != EDSKind::Dead && bAiming); const TCHAR* Set = bLongGun || bArms ? TEXT("Rifle") : TEXT("Pistol");
 	if (V < 0.15) { A->Loop(UDSAnim::Clip(bReady ? *FString::Printf(TEXT("MF_%s_Idle_ADS"), Set) : TEXT("MM_Idle")), Kind == EDSKind::Dead ? 0.6f : 1.f); return; }
 	const double Rel = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X)) - GetActorRotation().Yaw); const TCHAR* Way = FMath::Abs(Rel) < 55 ? TEXT("Fwd") : FMath::Abs(Rel) > 125 ? TEXT("Bwd") : Rel > 0 ? TEXT("Right") : TEXT("Left");
 	const bool bWalk = V < 2.4 && !bReady; A->Loop(UDSAnim::Clip(*(bReady ? FString::Printf(TEXT("MF_%s_Jog_%s"), Set, Way) : FString::Printf(TEXT("MF_Unarmed_%s_%s"), bWalk ? TEXT("Walk") : TEXT("Jog"), Way))), float(FMath::Clamp(V / Size / (bWalk ? 1.9 : 4.6), 0.45, 1.6)));
@@ -99,7 +110,7 @@ void ADSPerson::Flinch(bool bHard) { Flash = 0.12f; if (auto* A = Anim()) A->Act
 void ADSPerson::Die(const FVector& D)
 {
 	if (bGone) return;
-	bGone = true; Vel = FVector2D::ZeroVector; Body->bEnableUpdateRateOptimizations = false; const double Rel = FMath::Abs(FRotator::NormalizeAxis(D.Rotation().Yaw - GetActorRotation().Yaw));
+	Lie(false); Carry(FString()); bGone = true; Vel = FVector2D::ZeroVector; Body->bEnableUpdateRateOptimizations = false; const double Rel = FMath::Abs(FRotator::NormalizeAxis(D.Rotation().Yaw - GetActorRotation().Yaw));
 	const TCHAR* F[] = { TEXT("MM_Death_Front_01"), TEXT("MM_Death_Front_02"), TEXT("MM_Death_Front_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(Rel > 100 ? F[FMath::RandRange(0, 2)] : TEXT("MM_Death_Back_01")), 0, false, true);
 	FallDir = D.GetSafeNormal2D();
 	if (Lantern) Lantern->SetVisibility(false); if (Torch) Torch->SetVisibility(false);

@@ -61,7 +61,7 @@ void FDSGuide::Tick(float Dt)
 	const FDSMenu* M = W.Menus.Top(); const bool bMenu = M != nullptr, bPack = bMenu && M->Name == TEXT("pack"), bLoot = bMenu && M->Name == TEXT("loot"); if (bMenu && !bPack && !bLoot) return;
 	T += Dt; if (bDone) { if ((DoneT += Dt) > 1.1 && T > 2.2) Show(Step + 1); return; }
 	const FDSInput& In = W.In; const FVector P = W.Player->GetActorLocation(); const FDSSurvivor* Me = W.S().Roster.Find(W.S().Player); const bool bBag = W.Area->Spots.ContainsByPredicate([this](const FDSSpot& S) { return S.Id == (Step == Search ? TEXT("drop_guide_1") : TEXT("drop_guide_2")); });
-	if (Step == Listen || Step == Walker) if (ADSPerson* Z = Dead.Get(); Z && !Z->bGone) { DeadAt = Z->GetActorLocation(); W.Area->Marker(&DeadAt); if (Z->Mind <= EDSMind::Investigate) { Z->Mind = EDSMind::Investigate; Z->Goal = W.Area->Grid.Nearest(P); Z->T = 0; } }
+	if (Step == Listen || Step == Walker) if (ADSPerson* Z = Dead.Get(); Z && !Z->bGone) { DeadAt = Z->GetActorLocation(); W.Area->Marker(&DeadAt); if (!Z->Target.IsValid()) W.Alert(Z, P); }
 	switch (Step)
 	{
 	case Walk: Acc += FVector::Dist2D(P, Was); Was = P; if (Acc > 800) Done(); break;

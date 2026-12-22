@@ -1,0 +1,48 @@
+{
+  "acts": [
+    {"id": "chop", "desc": "Splitting logs on the stump.", "tool": "wood_axe", "every": 2.0, "swing": 1.0, "sound": "chop", "carry": "log", "to": "stash"},
+    {"id": "dig", "desc": "Turning the beds.", "tool": "pitchfork", "every": 2.4, "swing": 1.2, "sound": "step", "carry": "basket", "to": "stash"},
+    {"id": "hammer", "desc": "Hammering at a bench or a frame.", "tool": "lead_pipe", "every": 1.3, "swing": 0.7, "sound": "hammer"},
+    {"id": "build", "desc": "Hammering, and fetching boards from the stash.", "tool": "lead_pipe", "every": 1.2, "swing": 0.7, "sound": "hammer", "carry": "crate", "from": "stash"},
+    {"id": "haul", "desc": "Moving crates about the yard.", "every": 0, "for": 4, "carry": "crate", "to": "stash"},
+    {"id": "cook", "every": 0, "carry": "basket", "from": "stash"},
+    {"id": "tend", "every": 0},
+    {"id": "watch", "every": 0},
+    {"id": "sleep", "every": 0, "pose": "lie"},
+    {"id": "stand", "every": 0}
+  ],
+  "loads": [
+    {"id": "crate", "model": "cardboard_box_01", "size": 0.5},
+    {"id": "log", "model": "dry_branches_medium_01", "size": 0.9},
+    {"id": "basket", "model": "wicker_basket_01", "size": 0.45}
+  ],
+  "work": [
+    {"id": "farmhouse", "spots": [
+      {"act": "cook", "pos": [4.2, -2.3], "face": [0, -1]},
+      {"act": "stand", "pos": [2.0, 1.6], "face": [0, -1]}, {"act": "stand", "pos": [-1.6, 0.4], "face": [1, 0.2]}, {"act": "stand", "pos": [3.8, -0.4], "face": [-1, 0]}, {"act": "stand", "pos": [-3.4, 1.4], "face": [1, -0.3]},
+      {"act": "sleep", "pos": [-5.7, -3.3], "face": [0, 1], "height": 0.55},
+      {"act": "sleep", "pos": [-3.6, -2.9], "face": [0, 1]}, {"act": "sleep", "pos": [-2.2, -2.9], "face": [0, 1]}, {"act": "sleep", "pos": [-5.6, 1.2], "face": [1, 0]}, {"act": "sleep", "pos": [-5.6, 2.8], "face": [1, 0]}]},
+    {"id": "bunkhouse", "min_level": 1, "spots": [
+      {"act": "sleep", "pos": [-2.2, -1.6], "face": [0, 1], "height": 0.45}, {"act": "sleep", "pos": [0, -1.6], "face": [0, 1], "height": 0.45}, {"act": "sleep", "pos": [2.2, -1.6], "face": [0, 1], "height": 0.45}]},
+    {"id": "garden", "spots": [
+      {"act": "dig", "pos": [-1.6, -1.75], "face": [0, -1]}, {"act": "dig", "pos": [1.5, -0.05], "face": [0, -1]}, {"act": "dig", "pos": [-0.4, 1.65], "face": [0, -1]}, {"act": "dig", "pos": [2.6, 1.65], "face": [0, 1]}]},
+    {"id": "woodshed", "spots": [
+      {"act": "chop", "pos": [1.7, 3.0], "face": [0, -1]}, {"act": "chop", "pos": [0.6, 1.9], "face": [1, 0]}, {"act": "chop", "pos": [2.8, 1.9], "face": [-1, 0]}]},
+    {"id": "workshop", "spots": [
+      {"act": "hammer", "pos": [-0.8, -0.1], "face": [0, -1]}, {"act": "hammer", "pos": [1.5, -0.1], "face": [0, -1]}, {"act": "hammer", "pos": [0.4, 1.3], "face": [0, -1]}]},
+    {"id": "infirmary", "spots": [{"act": "tend", "pos": [0.8, 0.9], "face": [-0.4, -1]}]},
+    {"id": "watchtower", "min_level": 1, "spots": [
+      {"act": "watch", "pos": [0, 0.7], "face": [0, 1], "height": 4.3}, {"act": "watch", "pos": [-0.8, -0.6], "face": [-1, -0.6], "height": 4.3}, {"act": "watch", "pos": [0.8, -0.6], "face": [1, -0.6], "height": 4.3}]},
+    {"id": "site", "desc": "Around whatever is being built.", "spots": [
+      {"act": "build", "pos": [0, 3.1], "face": [0, -1]}, {"act": "build", "pos": [3.4, 0.5], "face": [-1, 0]}, {"act": "build", "pos": [-3.4, 0.5], "face": [1, 0]}, {"act": "build", "pos": [1.8, 3.1], "face": [0, -1]}]},
+    {"id": "site_farmhouse", "spots": [
+      {"act": "build", "pos": [-4.6, 5.4], "face": [0, -1]}, {"act": "build", "pos": [4.8, 5.4], "face": [0, -1]}, {"act": "build", "pos": [-7.9, 1], "face": [1, 0]}, {"act": "build", "pos": [7.9, 1], "face": [-1, 0]}]},
+    {"id": "site_palisade", "pos": [0, 28], "spots": [
+      {"act": "build", "pos": [-5.2, 0], "face": [0, 1]}, {"act": "build", "pos": [5.2, 0], "face": [0, 1]}, {"act": "build", "pos": [-7.4, 0], "face": [0, 1]}, {"act": "build", "pos": [7.4, 0], "face": [0, 1]}]},
+    {"id": "yard", "pos": [2.5, 9], "spots": [
+      {"act": "haul", "pos": [-13, 1.6], "face": [0, -1]}, {"act": "haul", "pos": [10, -2], "face": [0, 1]}, {"act": "haul", "pos": [-6, 12], "face": [1, 0]},
+      {"act": "stand", "pos": [0, 1.4], "face": [0, -1]}, {"act": "stand", "pos": [-1.3, -0.5], "face": [1, 0.4]}, {"act": "stand", "pos": [1.3, -0.5], "face": [-1, 0.4]}, {"act": "stand", "pos": [1.2, 0.9], "face": [-1, -0.7]}, {"act": "stand", "pos": [-1.2, 0.9], "face": [1, -0.7]}]},
+    {"id": "stash", "pos": [-3, -2.5], "spots": []},
+    {"id": "road", "pos": [0, 40], "spots": []}
+  ]
+}
