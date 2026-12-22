@@ -21,7 +21,7 @@ namespace
 		static FSlateFontInfo Font(int32 Size, bool bTitle)
 		{
 			static const FString Dir = FPaths::ProjectContentDir() / TEXT("Fonts/"); static const bool bOwn = IFileManager::Get().FileExists(*(Dir + TEXT("Title.ttf"))) && IFileManager::Get().FileExists(*(Dir + TEXT("Body.ttf")));
-			return bOwn ? FSlateFontInfo(Dir + (bTitle ? TEXT("Title.ttf") : TEXT("Body.ttf")), Size) : FCoreStyle::GetDefaultFontStyle(bTitle ? TEXT("Bold") : TEXT("Regular"), Size);
+			return bOwn ? FSlateFontInfo(Dir + (bTitle ? TEXT("Title.ttf") : TEXT("Body.ttf")), Size * (bTitle ? 1.1f : 1.18f)) : FCoreStyle::GetDefaultFontStyle(bTitle ? TEXT("Bold") : TEXT("Regular"), Size);
 		}
 		FPaintGeometry At(FVector2D P, FVector2D Z) const { return G.ToPaintGeometry(FVector2f(Z * K), FSlateLayoutTransform(FVector2f(Off + P * K))); }
 		void Box(FVector2D P, FVector2D Z, FLinearColor C) { FSlateDrawElement::MakeBox(Out, ++L, At(P, Z), FCoreStyle::Get().GetBrush("GenericWhiteBox"), ESlateDrawEffect::None, C); }
@@ -91,7 +91,7 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		{
 			const FDSRow& R = M->Rows[I]; const bool bOn = I == M->Index; const double Y = Py + (I - Top) * Rh, Xr = bTitle ? Px : Px + 24, Wr = bTitle ? Pw : Pw - 48;
 			if (bOn) { P.Box({ Xr, Y }, { Wr, Rh - 6 }, FLinearColor(0.20f, 0.085f, 0.02f, 0.92f)); P.Edge({ Xr, Y }, { Wr, Rh - 6 }, Amber, 2.5); P.Box({ Xr - 9, Y + 9 }, { 5, Rh - 24 }, Amber); }
-			const FLinearColor C = !R.bOn ? Dim : R.Tint.A > 0 ? R.Tint : bOn ? FLinearColor(1, 0.92f, 0.78f) : Bone; P.Text(R.Text, { Xr + (bOn ? 20 : 14), Y + 5 }, 17, C); P.Text(R.Slide && bOn ? TEXT("<  ") + R.Right + TEXT("  >") : R.Right, { Xr + Wr - 16, Y + 6 }, 15, R.bOn ? C : Dim, 1);
+			const FLinearColor C = !R.bOn ? Dim : R.Tint.A > 0 ? R.Tint : bOn ? FLinearColor(1, 0.92f, 0.78f) : Bone; P.Text(R.Text, { Xr + (bOn ? 20 : 14), Y + 2 }, 17, C); P.Text(R.Slide && bOn ? TEXT("<  ") + R.Right + TEXT("  >") : R.Right, { Xr + Wr - 16, Y + 4 }, 15, R.bOn ? C : Dim, 1);
 			D->Menus.Hot.Emplace(Screen({ Xr, Y }, { Wr, Rh - 6 }), I);
 		}
 		if (M->Rows.Num() > D->Menus.Shown) { const double H = D->Menus.Shown * Rh, F = double(D->Menus.Shown) / M->Rows.Num(); P.Box({ Px + Pw - 14, Py }, { 4, H }, FLinearColor(0.08f, 0.07f, 0.06f)); P.Box({ Px + Pw - 14, Py + H * Top / M->Rows.Num() }, { 4, H * F }, Dim); }

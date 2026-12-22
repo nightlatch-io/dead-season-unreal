@@ -28,7 +28,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FDSNotify, const FString& /*Text*/, const F
 
 /** Every rule of the game that isn't about moving things around: clock, stores, building, people, tasks, hordes, saving.
  *  Plain C++ on purpose, so tests can run a whole year of it without a world. */
-class DEADSEASON_API FDSState
+class FDSState
 {
 public:
 	// -- state

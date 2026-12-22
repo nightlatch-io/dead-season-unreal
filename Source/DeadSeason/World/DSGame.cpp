@@ -50,7 +50,7 @@ TArray<FDSSave> UDSGame::Saves() const
 		FDSSave V; V.Slot = S; FString T; FJson O; const FString Name = V.Slot == TEXT("auto") ? TEXT("Autosave") : TEXT("Slot ") + V.Slot.Right(1); const FString P = Folder() / V.Slot + TEXT(".json");
 		if (!FFileHelper::LoadFileToString(T, *P, FFileHelper::EHashOptions::None, FILEREAD_Silent)) V.Text = Name + TEXT(": empty");
 		else if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T), O) || !O || !DSData::Obj(O, TEXT("roster"))) V.Text = Name + TEXT(": damaged, can't be loaded");
-		else { V.bGood = true; const FDateTime W = IFileManager::Get().GetTimeStamp(*P) + (FDateTime::Now() - FDateTime::UtcNow()); V.Text = FString::Printf(TEXT("%s: Day %d, %s (%s)"), *Name, int32(DSData::Num(O, TEXT("day"))), *FDSState::FullName(DSData::Str(O, TEXT("player"))), *W.ToString(TEXT("%b %d, %I:%M %p"))); }
+		else { V.bGood = true; const FDateTime W = IFileManager::Get().GetTimeStamp(*P) + (FDateTime::Now() - FDateTime::UtcNow()); V.Text = FString::Printf(TEXT("%s: Day %d, %s (%s)"), *Name, int32(DSData::Num(O, TEXT("day"))), *FDSState::FullName(DSData::Str(O, TEXT("player"))), *FString::Printf(TEXT("%d/%d, %d:%02d %s"), W.GetMonth(), W.GetDay(), W.GetHour12(), W.GetMinute(), W.IsAfternoon() ? TEXT("PM") : TEXT("AM"))); }
 		Out.Add(V);
 	}
 	return Out;

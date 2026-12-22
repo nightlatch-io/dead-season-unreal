@@ -68,7 +68,7 @@ void FDSPlay::Tick(ADSWorld& W, float Dt)
 	if (bMash && R.FRand() < 0.35)
 	{
 		Keys.Empty(); const EDS All[] = { EDS::Accept, EDS::Accept, EDS::Back, EDS::Up, EDS::Down, EDS::Down, EDS::Left, EDS::Right, EDS::TabNext, EDS::TabPrev, EDS::Alt, EDS::Pause, EDS::Pack, EDS::Journal, EDS::Interact }; const EDS K = All[R.RandHelper(UE_ARRAY_COUNT(All))]; const FDSMenu* M = W.Menus.Top();
-		if (!(M && K == EDS::Accept && M->Rows.IsValidIndex(M->Index) && M->Rows[M->Index].Text == TEXT("Quit"))) Keys.Add(int32(K)); Move = { R.FRandRange(-1, 1), R.FRandRange(-1, 1) };
+		if (!(M && K == EDS::Accept && M->Rows.IsValidIndex(M->Index) && M->Rows[M->Index].Text == TEXT("Quit"))) Keys.Add(int32(K)); if (K == EDS::Accept) Move = FVector2D::ZeroVector; else Move = { R.FRandRange(-1, 1), R.FRandRange(-1, 1) };
 	}
 	W.In.Begin(); for (int32 K : Keys) W.In.Press(EDS(K)); W.In.Move = Move; W.In.Aim = Aim;
 	if (bFight && W.Player && !W.Player->bGone && !W.Menus.Any())      // aim at the nearest one and swing

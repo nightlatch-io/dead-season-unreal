@@ -11,7 +11,7 @@ struct FDSMenu
 	TFunction<void()> OnBack, OnAlt; FString AltText; bool bCanBack = true, bWide = false;
 };
 /** The stack of open screens. Focus is just a row number that always points at a row, so it can never be lost. */
-class DEADSEASON_API FDSMenus
+class FDSMenus
 {
 public:
 	void Open(FDSMenu M); void Close(); void CloseAll(); bool Any() const { return Stack.Num() > 0; } FDSMenu* Top() { return Stack.Num() ? &Stack.Last() : nullptr; } const FDSMenu* Top() const { return Stack.Num() ? &Stack.Last() : nullptr; }

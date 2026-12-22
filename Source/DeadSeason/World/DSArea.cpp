@@ -263,7 +263,7 @@ void ADSArea::Prop(const FJson& P)
 	const FString T = Str(P, TEXT("type")), M = Str(P, TEXT("model")); const FFrame F{ ToWorld(Vec2(P, TEXT("pos"))), ToYaw(Num(P, TEXT("rot"))) }; const FVector2D Z = Vec2(P, TEXT("size"), FVector2D(10, 8)); const FVector2D At = Vec2(P, TEXT("pos"));
 	NewUnit(); auto Keepout = [&](double Rad) { Avoid.Emplace(FBox2D(At - FVector2D(Rad, Rad), At + FVector2D(Rad, Rad)), 0); };
 	if (T == TEXT("road")) Road(P);
-	else if (T == TEXT("lot")) Box(F, { Z.X, Z.Y, 0.02 }, { 0, 0, 0.03 }, Str(P, TEXT("surface")) == TEXT("concrete") ? TEXT("concrete_floor_worn_001") : TEXT("gravel_road"), FLinearColor(0.72f, 0.86f, 1.05f), false);
+	else if (T == TEXT("lot")) Box(F, { Z.X, Z.Y, 0.02 }, { 0, 0, 0.03 }, Str(P, TEXT("surface")) == TEXT("concrete") ? TEXT("concrete_floor_worn_001") : TEXT("gravel_road"), FLinearColor(0.62f, 0.68f, 0.76f), false);
 	else if (T == TEXT("plaza")) Box(F, { Z.X, Z.Y, 0.03 }, { 0, 0, 0.03 }, TEXT("cobblestone_floor_08"), White, false);
 	else if (T == TEXT("house") || T == TEXT("shop"))
 	{
@@ -402,7 +402,7 @@ void ADSArea::Build(const FJson& D, FDSState& State)
 {
 	Def = D; S = &State; Id = Str(D, TEXT("id")); Half = Vec2(D, TEXT("size"), FVector2D(100, 100)) / 2; R.Initialize(int32(Num(D, TEXT("seed"), 1))); Grid.Reset((Half.GetMax() + 6) * 100);
 	const FString G = Str(D, TEXT("ground")); const FFrame O{ FVector::ZeroVector, 0 };
-	auto* Gr = Box(O, { Half.X * 2 + 140, Half.Y * 2 + 140, 1 }, { 0, 0, -0.5 }, G == TEXT("farmland") ? TEXT("grass_path_2") : G == TEXT("roadside") ? TEXT("forrest_ground_01") : TEXT("concrete_floor_worn_001"), G == TEXT("farmland") ? FLinearColor(0.50f, 0.49f, 0.41f) : G == TEXT("roadside") ? FLinearColor(0.42f, 0.42f, 0.38f) : FLinearColor(0.72f, 0.72f, 0.70f), false);
+	auto* Gr = Box(O, { Half.X * 2 + 140, Half.Y * 2 + 140, 1 }, { 0, 0, -0.5 }, G == TEXT("farmland") ? TEXT("grass_path_2") : G == TEXT("roadside") || G == TEXT("hill") || G == TEXT("cemetery") || G == TEXT("grass") ? TEXT("forrest_ground_01") : TEXT("concrete_floor_worn_001"), G == TEXT("farmland") ? FLinearColor(0.50f, 0.49f, 0.41f) : G != TEXT("street") && G != TEXT("town") && G != TEXT("asphalt") && G != TEXT("concrete") ? FLinearColor(0.42f, 0.42f, 0.38f) : FLinearColor(0.72f, 0.72f, 0.70f), false);
 	Cast<UMaterialInstanceDynamic>(Gr->GetMaterial(0))->SetScalarParameterValue(TEXT("Size"), 420);
 	for (const int32 K : { -1, 1 }) { Grid.Block(ToWorld({ K * (Half.X + 2), 0 }), FVector2D(Half.Y * 100 + 600, 200), 0); Grid.Block(ToWorld({ 0, K * (Half.Y + 2) }), FVector2D(200, Half.X * 100 + 600), 0); }
 	for (const FJson& P : Objs(D, TEXT("props"))) Prop(P);

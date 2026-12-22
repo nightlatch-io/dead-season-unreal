@@ -1,6 +1,7 @@
 #include "World/DSWorld.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
@@ -77,6 +78,17 @@ void ADSWorld::Play(const TCHAR* Name, const FVector* At, float Vol)
 	static TMap<FString, TWeakObjectPtr<USoundBase>> Known; auto* K = Known.Find(Name);
 	if (!K) { USoundBase* B = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet); if (B) B->AddToRoot(); K = &Known.Add(Name, B); }
 	if (!K->IsValid() || !Game) return; Vol *= Game->Opt.Volume / 100.f; if (At) Vol *= FMath::Clamp(1.2 - D2(*At, CamAt) / 40, 0.0, 1.0); if (Vol > 0.01f) UGameplayStatics::PlaySound2D(this, K->Get(), Vol, Rnd(0.94f, 1.06f));
+}
+void ADSWorld::StepSound(float Dt)          // wind, night, rain and music, each fading toward how much it's wanted
+{
+	const double Day = S().Daylight(), Vol = Game->Opt.Volume / 100.0, Mus = Game->Opt.Music / 100.0; const FString W = S().Weather; const bool bWet = W == TEXT("rain"), bStorm = W == TEXT("blizzard");
+	auto Bed = [&](const TCHAR* N, double Want)
+	{
+		TObjectPtr<UAudioComponent>* C = Beds.Find(N); if (!C) { if (Want <= 0.01) return; USoundBase* B = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s.%s"), N, N), nullptr, LOAD_NoWarn | LOAD_Quiet); UAudioComponent* A = NewObject<UAudioComponent>(this); A->bIsUISound = true; A->bAllowSpatialization = false; A->bAutoDestroy = false; A->SetSound(B); A->SetVolumeMultiplier(0.001f); A->RegisterComponent(); C = &Beds.Add(N, A); }
+		UAudioComponent* A = *C; if (!A->Sound) return; const float V = FMath::FInterpConstantTo(A->VolumeMultiplier, float(Want), Dt, 0.35f); if (V > 0.005f && !A->IsPlaying()) A->Play(FMath::FRandRange(0.f, 3.f)); else if (V <= 0.005f && A->IsPlaying()) A->Stop(); A->SetVolumeMultiplier(FMath::Max(V, 0.001f));
+	};
+	Bed(TEXT("wind"), Vol * (bStorm ? 1.0 : 0.25 + 0.2 * Day)); Bed(TEXT("night"), Vol * (1 - Day) * (S().SeasonIndex() == 3 || bWet || bStorm ? 0.0 : 0.55)); Bed(TEXT("rain"), Vol * (bWet ? 0.8 : 0));
+	const bool bFight = bRaid && !bTitle; Bed(TEXT("music_title"), bTitle ? Mus * 0.9 : 0); Bed(TEXT("music_raid"), bFight ? Mus * 0.9 : 0); Bed(TEXT("music_day"), !bTitle && !bFight && Day > 0.5 ? Mus * 0.6 : 0); Bed(TEXT("music_night"), !bTitle && !bFight && Day <= 0.5 ? Mus * 0.7 : 0);
 }
 void ADSWorld::Rumble(float P, float T) { APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (PC && In.bPad && Game->Opt.bRumble) PC->PlayDynamicForceFeedback(P, T, true, true, true, true); }
 
@@ -265,7 +277,7 @@ void ADSWorld::Step(float Dt)
 		{ ADSPerson *A = People[I], *B = People[K]; if (A->bGone || B->bGone) continue; const FVector2D D = Flat(A->GetActorLocation() - B->GetActorLocation()); const double R = 32 * (A->Size + B->Size), L = D.Size(); if (L > R) continue; const FVector Pu((L > 1 ? D / L : FVector2D(1, 0)) * (R - L) * 0.3, 0); if (A != Player && Area->Grid.Open(A->GetActorLocation() + Pu)) A->SetActorLocation(A->GetActorLocation() + Pu); if (B != Player && Area->Grid.Open(B->GetActorLocation() - Pu)) B->SetActorLocation(B->GetActorLocation() - Pu); }
 		for (int32 I = People.Num() - 1; I >= 0; --I) if (ADSPerson* P = People[I]; P != Player && ((P->bGone && P->DeadFor > 14) || (P->bLeaving && D2(P->GetActorLocation(), Player->GetActorLocation()) > 38))) { P->Destroy(); People.RemoveAt(I); }
 	}
-	StepBits(Dt); StepCamera(Dt); StepSky(Dt, false); if (Area) Area->Tick2(Dt, Camera->GetActorLocation(), Player ? Player->GetActorLocation() : FVector(0, 0, -5000), float(S().Daylight()));
+	StepSound(Dt); StepBits(Dt); StepCamera(Dt); StepSky(Dt, false); if (Area) Area->Tick2(Dt, Camera->GetActorLocation(), Player ? Player->GetActorLocation() : FVector(0, 0, -5000), float(S().Daylight()));
 }
 void ADSWorld::StepPlayer(float Dt)
 {

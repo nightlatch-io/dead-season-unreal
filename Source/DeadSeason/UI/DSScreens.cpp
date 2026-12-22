@@ -22,7 +22,7 @@ void ADSWorld::OpenTitle()
 		X.Rows.Add(Row(TEXT("Quit"), [this] { UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }));
 	}; Menus.Open(M);
 }
-void ADSWorld::OpenCredits() { OpenNote(TEXT("Credits"), TEXT("Dead Season, by Robert Forget.\n\nModels and textures: Poly Haven (CC0).\nPeople and clothes: MakeHuman community (CC0 and CC BY). The full list of names is in CREDITS.md next to the game.\nAnimations and engine: Epic Games. Dead Season uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")); }
+void ADSWorld::OpenCredits() { OpenNote(TEXT("Credits"), TEXT("Dead Season, by Robert Forget.\n\nModels and textures: Poly Haven (CC0).\nPeople and clothes: MakeHuman community (CC0).\nSounds and music: made for this game.\nLettering: IM Fell DW Pica SC by Igino Marini, Alegreya Sans by Juan Pablo del Peral (SIL Open Font License).\nAnimations and engine: Epic Games. Dead Season uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")); }
 void ADSWorld::OpenNewGame()
 {
 	FDSMenu M; M.Name = TEXT("new"); M.Title = TEXT("Who will you be?");
@@ -44,7 +44,7 @@ void ADSWorld::OpenOptions()
 	{
 		auto Num2 = [&](const TCHAR* N, int32& V, int32 A, int32 B, int32 St, const FString& Show) { FDSRow R; R.Text = N; R.Right = Show; int32* P = &V; R.Slide = [P, A, B, St](int32 D) { *P = FMath::Clamp(*P + D * St, A, B); }; X.Rows.Add(R); };
 		auto Yes = [&](const TCHAR* N, bool& V, const TCHAR* Help = TEXT("")) { FDSRow R; R.Text = N; R.Right = V ? TEXT("On") : TEXT("Off"); R.Help = Help; bool* P = &V; R.Slide = [P](int32) { *P = !*P; }; X.Rows.Add(R); };
-		FDSOptions& O = Game->Opt; const TCHAR* Q[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Best") }; Num2(TEXT("Sound"), O.Volume, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Volume)); Num2(TEXT("Graphics"), O.Quality, 0, 3, 1, Q[O.Quality]); Num2(TEXT("Frame rate limit"), O.MaxFps, 30, 240, 30, FString::FromInt(O.MaxFps)); Yes(TEXT("Full screen"), O.bFullscreen); Yes(TEXT("Camera shake"), O.bShake); Yes(TEXT("Aim assist"), O.bAssist, TEXT("With a controller, aim leans toward the nearest infected.")); Yes(TEXT("Rumble"), O.bRumble);
+		FDSOptions& O = Game->Opt; const TCHAR* Q[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Best") }; Num2(TEXT("Sound"), O.Volume, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Volume)); Num2(TEXT("Music"), O.Music, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Music)); Num2(TEXT("Graphics"), O.Quality, 0, 3, 1, Q[O.Quality]); Num2(TEXT("Frame rate limit"), O.MaxFps, 30, 240, 30, FString::FromInt(O.MaxFps)); Yes(TEXT("Full screen"), O.bFullscreen); Yes(TEXT("Camera shake"), O.bShake); Yes(TEXT("Aim assist"), O.bAssist, TEXT("With a controller, aim leans toward the nearest infected.")); Yes(TEXT("Rumble"), O.bRumble);
 		X.Rows.Add(Row(TEXT("Done"), [this] { Menus.Close(); }));
 	}; Menus.Open(M);
 }
@@ -94,7 +94,11 @@ void ADSWorld::OpenStash()
 void ADSWorld::OpenTravel()
 {
 	FDSMenu M; M.Name = TEXT("travel"); M.Title = TEXT("Where to?");
-	M.Fill = [this](FDSMenu& X) { for (const FJson& A : List(TEXT("areas"))) { const FString Id = Str(A, TEXT("id")); if (Str(A, TEXT("kind")) != TEXT("district")) continue; const bool bOpen = S().AreaUnlocked(A), bHere = Id == TEXT("outskirts"); X.Rows.Add(Row(Str(A, TEXT("name")), [this, Id] { Menus.CloseAll(); PendingArea = Id; }, S().Area(Id).bReclaimed ? FString(TEXT("Reclaimed")) : FString::Printf(TEXT("%d min"), int32(Num(A, TEXT("travel_minutes"), 40))), !bHere ? FString(TEXT("Not in this early build yet.")) : bOpen ? Str(A, TEXT("desc")) : FString(TEXT("You don't know the way yet.")), bOpen && bHere)); } }; Menus.Open(M);
+	M.Fill = [this](FDSMenu& X)
+	{
+		TArray<FJson> L = List(TEXT("areas")).FilterByPredicate([](const FJson& A) { return Str(A, TEXT("kind")) == TEXT("district"); }); L.StableSort([this](const FJson& A, const FJson& B) { const bool a = S().AreaUnlocked(A), b = S().AreaUnlocked(B); return a != b ? a : Num(A, TEXT("travel_minutes")) < Num(B, TEXT("travel_minutes")); });
+		for (const FJson& A : L) { const FString Id = Str(A, TEXT("id")); const bool bOpen = S().AreaUnlocked(A); X.Rows.Add(Row(Str(A, TEXT("name")), [this, Id] { Menus.CloseAll(); PendingArea = Id; }, S().Area(Id).bReclaimed ? FString(TEXT("Reclaimed")) : FString::Printf(TEXT("%d min"), int32(Num(A, TEXT("travel_minutes"), 40))), bOpen ? Str(A, TEXT("desc")) : FString(TEXT("You don't know the way yet.")), bOpen)); }
+	}; Menus.Open(M);
 }
 void ADSWorld::OpenPlans()
 {

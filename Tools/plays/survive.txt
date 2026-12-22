@@ -1,0 +1,55 @@
+# a real stretch of play: chop, build, rescue, fight, a horde with a breach
+wait 0.5
+new sam
+wait 0.5
+expect menu none
+weapon wood_axe
+store wood 200
+store scrap 100
+store cloth 50
+store nails 100
+spot plan_table
+wait 0.3
+press interact
+expect row Timber Wall
+press accept
+press back
+say building
+advance 900
+wait 0.5
+press accept
+wait 0.3
+say morning
+area outskirts
+god
+weapon shotgun
+give shells 60
+spot rescue
+wait 0.5
+fight 6
+expect kills 1
+spot rescue
+wait 0.3
+press interact
+wait 0.3
+expect menu note
+shot s_rescue
+press accept
+wait 1
+move 0 -1 2
+shot s_friend
+say rescued
+spot travel
+wait 0.5
+press interact
+wait 1
+expect area homestead
+day 5
+hour 22
+raid
+wait 20
+say horde at wall
+shot s_horde
+fight 14
+say after
+shot s_after

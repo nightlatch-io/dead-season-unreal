@@ -249,8 +249,18 @@ def props():
 TUFTS = {"tuft_tall": "grass_medium_01", "tuft_mid": "grass_medium_02", "tuft_low": "grass_medium_01", "bush_dry": "wild_rooibos_bush", "bush_big": "wild_rooibos_bush"}
 def tufts():
     for n, src in TUFTS.items(): static("Props", n, f"{RAW}/polyhaven/{src}/{n}.gltf", 14000)
+def audio():
+    import glob
+    for f in sorted(glob.glob(f"{RAW}/audio/*.wav")):
+        n = os.path.basename(f)[:-4]; path = "/Game/Audio/" + n
+        if EAL.does_asset_exist(path) and not FORCE: continue
+        k = unreal.AssetImportTask(); k.filename, k.destination_path, k.automated, k.save, k.replace_existing = f, "/Game/Audio", True, False, True
+        TOOLS.import_asset_tasks([k]); w = unreal.load_asset(path)
+        if not w: fail("sound " + n); continue
+        w.set_editor_property("looping", n.startswith("music_") or n in ("wind", "night", "rain")); EAL.save_loaded_asset(w, False)
+    say(f"{len(find('/Game/Audio', unreal.SoundWave))} sounds")
 def trees():
     for n in LIST["trees_1k"]:
         f = f"{RAW}/polyhaven/{n}/{n}_thin.gltf"; static("Trees", n, f if os.path.exists(f) else f.replace("_thin", ""), 110000)
-for nm, fn in (("materials", materials), ("surfaces", surfaces), ("props", props), ("tufts", tufts), ("trees", trees), ("people", people), ("anims", anims), ("looks", looks)): step(nm, fn)
+for nm, fn in (("materials", materials), ("surfaces", surfaces), ("props", props), ("tufts", tufts), ("audio", audio), ("trees", trees), ("people", people), ("anims", anims), ("looks", looks)): step(nm, fn)
 say(f"DONE {time.time() - t0:.0f}s, {len(bad)} problems"); [say("PROBLEM " + b[:400]) for b in bad]

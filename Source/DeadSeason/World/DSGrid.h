@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 
 /** Walkable ground as half-metre cells. One shared map of distances to the player steers every infected chasing them; other trips use A*. */
-class DEADSEASON_API FDSGrid
+class FDSGrid
 {
 public:
 	static constexpr double Cell = 50;                       // cm

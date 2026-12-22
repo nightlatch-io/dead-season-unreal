@@ -1,0 +1,23 @@
+wait 0.5
+new sam
+hour 15
+area market
+god
+wait 2
+shot t_market
+tp 0 0
+wait 2.5
+shot t_market2
+perf0
+wait 2
+perf market
+area chapel
+wait 2
+shot t_chapel
+tp 0 0
+wait 2.5
+shot t_chapel2
+perf0
+wait 2
+perf chapel
+say end

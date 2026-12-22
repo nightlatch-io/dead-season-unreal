@@ -9,7 +9,7 @@ struct FDSSave { FString Slot, Text; bool bGood = false; };
 
 /** Lives as long as the program: the game state, saves and options. */
 UCLASS()
-class DEADSEASON_API UDSGame : public UGameInstance
+class UDSGame : public UGameInstance
 {
 	GENERATED_BODY()
 public:
