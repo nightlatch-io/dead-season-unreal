@@ -17,9 +17,15 @@ expect menu title
 expect row Options
 press down
 press accept
+expect menu mods
+press back
+expect row Mods
+press down
+press accept
 expect menu note
 press accept
 expect menu title
+press up
 press up
 press up
 press up

@@ -5,6 +5,7 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "World/DSGame.h"
+#include "World/DSGuide.h"
 #include "World/DSWorld.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDSPlay, Log, All);
@@ -48,7 +49,11 @@ void FDSPlay::Next(ADSWorld& W)
 	else if (C == TEXT("level")) { FDSBuilding& B = S.Buildings.FindOrAdd(A[1]); B.Level = B.Target = int32(N(2)); S.RestoreWall(); W.LoadArea(TEXT("homestead")); } else if (C == TEXT("raid")) { W.bRaid = false; S.bRaidFought = false; W.StartRaid(); } else if (C == TEXT("god")) W.bGod = true; else if (C == TEXT("hurt")) W.HurtPerson(W.Player, N(1), W.Player->GetActorLocation() + FVector(100, 0, 0));
 	else if (C == TEXT("shot")) { FScreenshotRequest::RequestScreenshot(Out / A[1] + TEXT(".png"), true, false); Left = 0.25; } else if (C == TEXT("perf0")) { Frames = Time = Worst = 0; }
 	else if (C == TEXT("perf")) Say(FString::Printf(TEXT("PERF %s %.1f fps avg, worst frame %.0f ms"), *Rest, Frames / FMath::Max(0.001, Time), Worst * 1000));
+	else if (C == TEXT("guide")) W.StartGuide();
+	else if (C == TEXT("spawn")) { if (!W.Player || !W.Spawn(A[1], W.Player->GetActorLocation() + FVector(N(2) * 100, N(3) * 100, 0))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: can't spawn %s"), At, *A[1]); } }
 	else if (C == TEXT("unplug")) bUnplug = true;
+	else if (C == TEXT("step")) { const int32 Is = W.Guide ? W.Guide->Step : -1; if (Is != int32(N(1))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: tutorial step %d, wanted %s"), At, Is, *A[1]); } else Say(TEXT("ok   step ") + A[1]); }
+	else if (C == TEXT("dead")) { for (auto& Z : W.People) if (Z->Kind == EDSKind::Dead && !Z->bGone) { const FVector2D Q = DSData::ToData(Z->GetActorLocation()), G = DSData::ToData(Z->Goal); Say(FString::Printf(TEXT("dead %.1f,%.1f mind %d goal %.1f,%.1f hp %.0f T %.1f"), Q.X, Q.Y, int32(Z->Mind), G.X, G.Y, Z->Hp, Z->T)); } }
 	else if (C == TEXT("say"))
 	{
 		const FDSMenu* M = W.Menus.Top(); const FDSSurvivor* P = S.Roster.Find(S.Player); const FVector2D L = W.Player ? DSData::ToData(W.Player->GetActorLocation()) : FVector2D::ZeroVector;

@@ -27,16 +27,18 @@ public:
 	void Hurt(ADSPerson* Z, double Amount, const FVector& Dir, double Knock); void HurtPerson(ADSPerson* P, double Amount, const FVector& From); void Noise(const FVector& P, double R);
 	void Use(int32 Spot); void OpenLoot(int32 Spot); void Toast(const FString& T, const FString& Kind = TEXT("info")); void Banner(const FString& T, const FString& Sub, double Secs); void Play(const TCHAR* Name, const FVector* At = nullptr, float Vol = 1);
 	// screens
-	void OpenTitle(); void OpenPause(); void OpenPack(); void OpenJournal(); void OpenPlans(); void OpenStash(); void OpenTravel(); void OpenOptions(); void OpenSlots(bool bSave); void OpenDeath(); void OpenNote(const FString& T, const FString& Body); void OpenNewGame(); void OpenCredits();
+	void OpenTitle(); void OpenPause(); void OpenPack(); void OpenJournal(); void OpenPlans(); void OpenStash(); void OpenTravel(); void OpenOptions(); void OpenSlots(bool bSave); void OpenDeath(); void OpenNote(const FString& T, const FString& Body); void OpenNewGame(); void OpenCredits(); void OpenMods();
 	FDSState& S() const; FJson AreaDef() const { return Area ? Area->Def : nullptr; } bool Home() const; bool WallUp() const;
 	UPROPERTY() TObjectPtr<UDSGame> Game; UPROPERTY() TObjectPtr<ADSArea> Area; UPROPERTY() TObjectPtr<ADSPerson> Player; UPROPERTY() TArray<TObjectPtr<ADSPerson>> People; UPROPERTY() TObjectPtr<ACameraActor> Camera;
 	FDSInput In; FDSMenus Menus; TArray<FDSToast> Toasts; FString BannerText, BannerSub; double BannerUntil = 0, Now = 0; int32 NearSpot = -1; double Stamina = 100, SearchT = -1, SearchLen = 1; bool bHoldSearch = false, bTitle = true, bNearFire = false, bRaid = false; int32 RaidLeft = 0; float FadeIn = 1, HitFlash = 0; double ReloadT = 0, ReloadLen = 1;
+	TSharedPtr<class FDSGuide> Guide; void StartGuide(); void Say(const FString& T, bool bCut = false);      // reads recorded lines aloud, silent for the rest
 	FVector AimDir = FVector::ForwardVector; bool bGod = false;
 private:
 	TSharedPtr<class FDSPlay> Script; TArray<FDSNoise> Noises; TArray<FDSBit> Bits; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BitParts; UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BitMats;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun; UPROPERTY() TObjectPtr<USkyLightComponent> Sky; UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog; UPROPERTY() TObjectPtr<UPostProcessComponent> Post; TSharedPtr<class SWidget> Screen; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Weather;
 	double RaidT = 0, GuardT = 0, SpawnT = 9, NeedsT = 0, FlowT = 0, DodgeT = 0, SafeT = 0, StillT = 0, StepT = 0, Dist = 18, Shake = 0, DeadT = 0, Pressure = 1, SkyT = 0, SearchFx = 0; bool bRun = false, bFlowOk = false; FVector DodgeDir, CamAt = FVector::ZeroVector, LeaveTo; TMap<FString, double> NestT; int32 SearchSpot = -1, Drops = 0; FString PendingArea; FDelegateHandle H[9];
 	UPROPERTY() TMap<FString, TObjectPtr<UAudioComponent>> Beds; void StepSound(float Dt);
+	UPROPERTY() TObjectPtr<UAudioComponent> Voice; TArray<FString> VoiceQ; void StepVoice();
 	void StepPlayer(float Dt); void StepFriend(ADSPerson* P, float Dt); void StepDead(ADSPerson* Z, float Dt); void StepWorld(float Dt); void StepCamera(float Dt); void StepSky(float Dt, bool bNow); void StepBits(float Dt);
 	void Swing(); void Shoot(); void MeleeLands(); void StartReload(); void FinishReload(); void Cycle(int32 D); void Wear(); void QuickUse(); void CancelSearch(); void FinishSearch(); void Chop(double Range, double Arc, const FJson& W); FVector Assist(const FVector& Dir, double Cone, double Range) const;
 	bool Route(const ADSPerson* Z, const FVector& To, FVector& Out) const; FVector RaidGoal(const ADSPerson* Z) const; bool WalkTo(ADSPerson* P, const FVector& To, double Speed, float Dt); void TryWall(ADSPerson* Z); bool Reach(const ADSPerson* A, const ADSPerson* B) const; void Kill(ADSPerson* Z, const FVector& Dir); void Blast(const FVector& P, double R, double Dmg);

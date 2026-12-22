@@ -1,0 +1,9 @@
+{
+  "items": [
+    {"id": "hand_warmer", "name": "Hand Warmer", "category": "medical", "desc": "A chemical pouch that heats when shaken. Worth its weight in January.", "warmth": 25, "weight": 0.1, "tags": ["preserved"]},
+    {"id": "canned_beans", "desc": "Changed by the example mod. Everything else about it is kept."}
+  ],
+  "enemies": [
+    {"id": "husk", "name": "Husk", "behavior": "shamble", "hp": 40, "speed": 1.9, "damage": 6, "attack_rate": 0.9, "attack_range": 1.2, "sight": 15, "hearing": 1.4, "scale": 0.92, "loot_table": "zombie_pockets", "loot_chance": 0.3}
+  ]
+}

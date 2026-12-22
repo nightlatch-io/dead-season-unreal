@@ -347,6 +347,15 @@ void ADSArea::Spot(const FJson& P)
 	else if (I.Type == TEXT("rescue")) { if (S->Roster.Contains(Str(P, TEXT("survivor")))) { Group.Empty(); Unit = -1; return; } I.Label = TEXT("Talk to ") + FDSState::FullName(Str(P, TEXT("survivor"))); I.Radius = 280; }
 	Group.Empty(); I.Unit = Unit; Unit = -1; Spots.Add(I);
 }
+void ADSArea::Marker(const FVector* P)
+{
+	if (!MarkParts.Num() && P)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))); C->SetMaterial(0, Tinted(TEXT("M_Glow"), FLinearColor(0.16f, 0.09f, 0.025f), 200)); C->SetWorldScale3D(FVector(0.7, 0.7, 5)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->RegisterComponent();
+		UPointLightComponent* L = NewObject<UPointLightComponent>(this); L->SetupAttachment(RootComponent); L->SetLightColor(FLinearColor(1, 0.72f, 0.36f)); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(14); L->SetAttenuationRadius(700); L->SetCastShadows(false); L->RegisterComponent(); MarkParts = { C, L };
+	}
+	for (int32 I = 0; I < MarkParts.Num(); ++I) { MarkParts[I]->SetVisibility(P != nullptr); if (P) MarkParts[I]->SetWorldLocation(FVector(P->X, P->Y, I ? 160 : 250)); }
+}
 int32 ADSArea::AddBag(const FVector& P, const FDSItems& Items, const FString& Bag)
 {
 	FDSSpot I; I.Type = TEXT("container"); I.Id = Bag; I.Label = TEXT("Search the bag"); I.Pos = FVector(P.X, P.Y, 0); I.Items = Items; I.bHasItems = true; I.Data = MakeShared<FJsonObject>(); I.Data->SetStringField(TEXT("kind"), TEXT("bag"));

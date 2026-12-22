@@ -1,7 +1,12 @@
 // What is on each screen. Every one is a list of rows, so all of them work the same way with a controller, keys or a mouse.
 #include "HAL/PlatformMisc.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "World/DSGame.h"
+#include "World/DSGuide.h"
 #include "World/DSWorld.h"
 using namespace DSData;
 
@@ -10,7 +15,7 @@ static FDSRow Info(const FString& T, const FString& Right = FString(), const FSt
 static FString CostText(const FDSState& S, const FDSItems& C) { TArray<FString> P; for (const auto& I : C) P.Add(FString::Printf(TEXT("%s %d/%d"), *ItemName(I.Key), S.Count(I.Key), I.Value)); return FString::Join(P, TEXT(", ")); }
 static FString About(const FString& Id) { const FJson D = Item(Id); FString T = Str(D, TEXT("desc")); return T.Len() > 95 ? T.Left(92) + TEXT("...") : T; }
 
-void ADSWorld::OpenNote(const FString& T, const FString& B) { FDSMenu M; M.Name = TEXT("note"); M.Title = T; M.Body = B; M.Rows = { Row(TEXT("Continue"), [this] { Menus.Close(); }) }; Menus.Open(M); }
+void ADSWorld::OpenNote(const FString& T, const FString& B) { FDSMenu M; M.Name = TEXT("note"); M.Title = T; M.Body = B; Say(B, true); M.Rows = { Row(TEXT("Continue"), [this] { Menus.Close(); }) }; Menus.Open(M); }
 void ADSWorld::OpenTitle()
 {
 	FDSMenu M; M.Name = TEXT("title"); M.bCanBack = false;
@@ -18,11 +23,23 @@ void ADSWorld::OpenTitle()
 	{
 		const auto L = Game->Saves(); const FDSSave* Best = nullptr; for (const auto& V : L) if (V.bGood && !Best) Best = &V;
 		if (Best) { const FString Slot = Best->Slot; X.Rows.Add(Row(TEXT("Continue"), [this, Slot] { LoadGame(Slot); }, FString(), Best->Text)); }
-		X.Rows.Add(Row(TEXT("New game"), [this] { OpenNewGame(); })); X.Rows.Add(Row(TEXT("Load game"), [this] { OpenSlots(false); }, FString(), Best ? TEXT("") : TEXT("No saved games yet."), Best != nullptr)); X.Rows.Add(Row(TEXT("Options"), [this] { OpenOptions(); })); X.Rows.Add(Row(TEXT("Credits"), [this] { OpenCredits(); }));
+		X.Rows.Add(Row(TEXT("New game"), [this] { OpenNewGame(); })); X.Rows.Add(Row(TEXT("Load game"), [this] { OpenSlots(false); }, FString(), Best ? TEXT("") : TEXT("No saved games yet."), Best != nullptr)); X.Rows.Add(Row(TEXT("Options"), [this] { OpenOptions(); })); X.Rows.Add(Row(TEXT("Mods"), [this] { OpenMods(); }, DSData::Mods().Loaded.Num() ? FString::FromInt(DSData::Mods().Loaded.Num()) : FString())); X.Rows.Add(Row(TEXT("Credits"), [this] { OpenCredits(); }));
 		X.Rows.Add(Row(TEXT("Quit"), [this] { UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }));
 	}; Menus.Open(M);
 }
-void ADSWorld::OpenCredits() { OpenNote(TEXT("Credits"), TEXT("Dead Season, by Robert Forget.\n\nModels and textures: Poly Haven (CC0).\nPeople and clothes: MakeHuman community (CC0).\nSounds and music: made for this game.\nLettering: IM Fell DW Pica SC by Igino Marini, Alegreya Sans by Juan Pablo del Peral (SIL Open Font License).\nAnimations and engine: Epic Games. Dead Season uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")); }
+void ADSWorld::OpenMods()
+{
+	FDSMenu M; M.Name = TEXT("mods"); M.Title = TEXT("Mods");
+	M.Fill = [this](FDSMenu& X)
+	{
+		const DSData::FMods& Md = DSData::Mods(); X.Body = Md.Loaded.Num() ? TEXT("Loaded: ") + FString::Join(Md.Loaded, TEXT(", ")) : TEXT("No mods loaded.");
+		if (Md.Problems.Num()) { X.Body += FString::Printf(TEXT("\n\n%d problems:"), Md.Problems.Num()); for (int32 I = 0; I < FMath::Min(6, Md.Problems.Num()); ++I) X.Body += TEXT("\n") + Md.Problems[I].Left(140); }
+		X.Rows.Add(Row(TEXT("Load again"), [this] { DSData::Reload(); Toast(FString::Printf(TEXT("Mods loaded: %d."), DSData::Mods().Loaded.Num())); }, FString(), TEXT("Reads the mod folders again.")));
+		X.Rows.Add(Row(TEXT("Open the mods folder"), [this] { const FString F = DSData::ModFolders().Last(); IFileManager::Get().MakeDirectory(*F, true); if (!FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen"))) FPlatformProcess::ExploreFolder(*F); }, FString(), TEXT("Each folder inside is one mod.")));
+		X.Rows.Add(Row(TEXT("Done"), [this] { Menus.Close(); }));
+	}; Menus.Open(M);
+}
+void ADSWorld::OpenCredits() { OpenNote(TEXT("Credits"), TEXT("Dead Season, by Robert Forget.\n\nModels and textures: Poly Haven (CC0).\nPeople and clothes: MakeHuman community (CC0).\nSounds and music: made for this game.\nNarration: a generated voice, Kokoro-82M (Apache 2.0).\nLettering: IM Fell DW Pica SC by Igino Marini, Alegreya Sans by Juan Pablo del Peral (SIL Open Font License).\nAnimations and engine: Epic Games. Dead Season uses Unreal Engine. Unreal is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")); }
 void ADSWorld::OpenNewGame()
 {
 	FDSMenu M; M.Name = TEXT("new"); M.Title = TEXT("Who will you be?");
@@ -30,7 +47,7 @@ void ADSWorld::OpenNewGame()
 }
 void ADSWorld::OpenPause()
 {
-	FDSMenu M; M.Name = TEXT("pause"); M.Title = TEXT("Paused"); M.Rows = { Row(TEXT("Resume"), [this] { Menus.Close(); }), Row(TEXT("Save game"), [this] { OpenSlots(true); }), Row(TEXT("Load game"), [this] { OpenSlots(false); }), Row(TEXT("Tasks"), [this] { OpenJournal(); }), Row(TEXT("Options"), [this] { OpenOptions(); }), Row(TEXT("Quit to title"), [this] { if (!Game->Save(TEXT("auto"))) { Toast(TEXT("Couldn't save. Check the disk space."), TEXT("danger")); return; } Title(); }, FString(), TEXT("Your game is saved first.")) }; Menus.Open(M);
+	FDSMenu M; M.Name = TEXT("pause"); M.Title = TEXT("Paused"); M.Rows = { Row(TEXT("Resume"), [this] { Menus.Close(); }), Row(TEXT("Save game"), [this] { OpenSlots(true); }), Row(TEXT("Load game"), [this] { OpenSlots(false); }), Row(TEXT("Tasks"), [this] { OpenJournal(); }), Row(TEXT("Options"), [this] { OpenOptions(); }), Row(TEXT("Quit to title"), [this] { if (!Game->Save(TEXT("auto"))) { Toast(TEXT("Couldn't save. Check the disk space."), TEXT("danger")); return; } Title(); }, FString(), TEXT("Your game is saved first.")) }; if (Guide) M.Rows.Insert(Row(TEXT("Skip tutorial"), [this] { if (Guide) Guide->Leave(); Menus.Close(); }), 1); Menus.Open(M);
 }
 void ADSWorld::OpenSlots(bool bSave)
 {
@@ -44,7 +61,7 @@ void ADSWorld::OpenOptions()
 	{
 		auto Num2 = [&](const TCHAR* N, int32& V, int32 A, int32 B, int32 St, const FString& Show) { FDSRow R; R.Text = N; R.Right = Show; int32* P = &V; R.Slide = [P, A, B, St](int32 D) { *P = FMath::Clamp(*P + D * St, A, B); }; X.Rows.Add(R); };
 		auto Yes = [&](const TCHAR* N, bool& V, const TCHAR* Help = TEXT("")) { FDSRow R; R.Text = N; R.Right = V ? TEXT("On") : TEXT("Off"); R.Help = Help; bool* P = &V; R.Slide = [P](int32) { *P = !*P; }; X.Rows.Add(R); };
-		FDSOptions& O = Game->Opt; const TCHAR* Q[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Best") }; Num2(TEXT("Sound"), O.Volume, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Volume)); Num2(TEXT("Music"), O.Music, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Music)); Num2(TEXT("Graphics"), O.Quality, 0, 3, 1, Q[O.Quality]); Num2(TEXT("Frame rate limit"), O.MaxFps, 30, 240, 30, FString::FromInt(O.MaxFps)); Yes(TEXT("Full screen"), O.bFullscreen); Yes(TEXT("Camera shake"), O.bShake); Yes(TEXT("Aim assist"), O.bAssist, TEXT("With a controller, aim leans toward the nearest infected.")); Yes(TEXT("Rumble"), O.bRumble);
+		FDSOptions& O = Game->Opt; const TCHAR* Q[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Best") }; Num2(TEXT("Sound"), O.Volume, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Volume)); Num2(TEXT("Music"), O.Music, 0, 100, 10, FString::Printf(TEXT("%d%%"), O.Music)); Num2(TEXT("Graphics"), O.Quality, 0, 3, 1, Q[O.Quality]); Num2(TEXT("Frame rate limit"), O.MaxFps, 30, 240, 30, FString::FromInt(O.MaxFps)); Yes(TEXT("Full screen"), O.bFullscreen); Yes(TEXT("Camera shake"), O.bShake); Yes(TEXT("Aim assist"), O.bAssist, TEXT("With a controller, aim leans toward the nearest infected.")); Yes(TEXT("Rumble"), O.bRumble); Yes(TEXT("Narration"), O.bVoice, TEXT("Reads notes, places and warnings aloud.")); Yes(TEXT("Tutorial"), O.bGuide, TEXT("Shows the basics when you start a new game."));
 		X.Rows.Add(Row(TEXT("Done"), [this] { Menus.Close(); }));
 	}; Menus.Open(M);
 }

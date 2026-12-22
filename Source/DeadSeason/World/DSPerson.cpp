@@ -53,9 +53,9 @@ void ADSPerson::Hold(const FString& W)
 FVector ADSPerson::Hand() const { return GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, 138 * Size); }
 void ADSPerson::Move(const FVector2D& Dir, double Speed, float Dt, ADSArea* Area)
 {
-	Vel = Dir * Speed; const FVector P0 = GetActorLocation(); FVector Step = FVector((Vel + Knock) * 100 * Dt, 0); Knock = Knock.GetSafeNormal() * FMath::Max(0.0, Knock.Size() - Dt * 14); if (Step.IsNearlyZero()) return;
+	Vel = Dir * Speed; const FVector P0 = GetActorLocation(); FVector Step = FVector((Vel + Knock) * 100 * Dt, 0); Knock = Knock.GetSafeNormal() * FMath::Max(0.0, Knock.Size() - Dt * 14); if (Step.IsNearlyZero(1e-5)) return;
 	FCollisionQueryParams Q(NAME_None, false, this); const FCollisionShape C = FCollisionShape::MakeCapsule(28 * Size, 82 * Size); FVector P = P0; const FVector Up(0, 0, 92 * Size);
-	for (int32 I = 0; I < 3 && Step.SizeSquared() > 0.01; ++I)
+	for (int32 I = 0; I < 3 && Step.SizeSquared() > 1e-8; ++I)
 	{
 		FHitResult H; if (!GetWorld()->SweepSingleByObjectType(H, P + Up, P + Up + Step, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), C, Q)) { P += Step; break; }
 		if (H.bStartPenetrating) { FVector N = H.Normal.GetSafeNormal2D(); if (N.IsNearlyZero()) N = (Area ? Area->Grid.Nearest(P) - P : -Step).GetSafeNormal2D(); P += N * FMath::Min(H.PenetrationDepth + 1.0, 12.0); Step = FVector::VectorPlaneProject(Step, N); continue; }

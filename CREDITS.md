@@ -5,5 +5,6 @@
 - **Epic Games**: Unreal Engine 5.9, and the mannequin animations that ship with it. These are used under the Unreal Engine EULA, are only for use with Unreal, and are not in this repo.
 - **IM Fell DW Pica SC** by Igino Marini and **Alegreya Sans** by Juan Pablo del Peral (Huerta Tipográfica): lettering, SIL Open Font License 1.1. The licences are in `Content/Fonts`.
 - **Sounds and music**: made for this game by `Tools/make_audio.py`.
+- **Narration**: a generated voice, not an actor. Made with Kokoro-82M (Apache 2.0) through kokoro-onnx (MIT) by `Tools/make_voice.py`.
 
 Unreal® is a trademark or registered trademark of Epic Games, Inc.

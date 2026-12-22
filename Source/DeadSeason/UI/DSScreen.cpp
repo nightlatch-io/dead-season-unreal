@@ -7,6 +7,7 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "World/DSGame.h"
+#include "World/DSGuide.h"
 #include "World/DSWorld.h"
 
 static const FLinearColor Bone(0.80f, 0.74f, 0.62f), Dim(0.42f, 0.38f, 0.32f), Amber(1.0f, 0.60f, 0.16f), Rust(0.55f, 0.12f, 0.05f), Ink(0.010f, 0.009f, 0.008f), Good(0.42f, 0.62f, 0.25f);
@@ -70,7 +71,7 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		P.Text(FString::Printf(TEXT("Day %d   %s"), S.Day, *S.ClockText()), { Wd - 44, 34 }, 23, Bone, 1, true); P.Text(DSData::Str(S.Season(), TEXT("name")) + (S.Weather == TEXT("clear") ? FString() : TEXT(", ") + S.Weather), { Wd - 44, 70 }, 17, Dim * 1.4f, 1);
 		if (D->Home() || S.RaidTonight()) P.Text(S.RaidTonight() ? (D->bRaid ? FString::Printf(TEXT("Horde: %d left"), D->RaidLeft + D->Alive(true)) : FString(TEXT("Horde tonight"))) : FString::Printf(TEXT("Horde in %d days"), S.DaysUntilRaid()), { Wd - 44, 98 }, 17, S.RaidTonight() ? FLinearColor(0.9f, 0.2f, 0.08f) : Dim * 1.4f, 1);
 		// one task
-		for (const auto& Q : S.Quests) if (!Q.Value.bDone) { const auto Ob = DSData::Objs(DSData::Entry(TEXT("quests"), Q.Key), TEXT("objectives")); for (int32 I = 0; I < Ob.Num(); ++I) { const int32 N = int32(DSData::Num(Ob[I], TEXT("count"), 1)); if (!Q.Value.Progress.IsValidIndex(I) || Q.Value.Progress[I] >= N) continue; P.Text(DSData::Str(Ob[I], TEXT("text")) + (N > 1 ? FString::Printf(TEXT("  %d/%d"), Q.Value.Progress[I], N) : FString()), { 44, 34 }, 18, Bone * 0.85f); break; } break; }
+		if (!D->Guide || D->Guide->Step >= FDSGuide::End) for (const auto& Q : S.Quests) if (!Q.Value.bDone) { const auto Ob = DSData::Objs(DSData::Entry(TEXT("quests"), Q.Key), TEXT("objectives")); for (int32 I = 0; I < Ob.Num(); ++I) { const int32 N = int32(DSData::Num(Ob[I], TEXT("count"), 1)); if (!Q.Value.Progress.IsValidIndex(I) || Q.Value.Progress[I] >= N) continue; P.Text(DSData::Str(Ob[I], TEXT("text")) + (N > 1 ? FString::Printf(TEXT("  %d/%d"), Q.Value.Progress[I], N) : FString()), { 44, 34 }, 18, Bone * 0.85f); break; } break; }
 		// use prompt
 		if (!D->Menus.Any()) { if (D->SearchT >= 0) { P.Text(D->bHoldSearch ? TEXT("Burning the nest. Keep holding.") : TEXT("Searching"), { Wd / 2, Ht * 0.70 }, 15, Bone, 0.5); P.Bar({ Wd / 2 - 110, Ht * 0.70 + 28 }, 220, 8, D->SearchT / D->SearchLen, Amber); }
 			else if (D->Area && D->Area->Spots.IsValidIndex(D->NearSpot)) { const FString Key = FDSInput::Prompt(EDS::Interact, bPad), T = D->Area->Spots[D->NearSpot].Label; const double Kw = FPen::Size(Key, 15, true).X + 18, Tw = FPen::Size(T, 16).X, X0 = Wd / 2 - (Kw + 12 + Tw) / 2, Y0 = Ht * 0.72; P.Box({ X0, Y0 }, { Kw, 28 }, FLinearColor(0.02f, 0.02f, 0.02f, 0.85f)); P.Edge({ X0, Y0 }, { Kw, 28 }, Amber); P.Text(Key, { X0 + Kw / 2, Y0 + 3 }, 15, Amber, 0.5, true); P.Text(T, { X0 + Kw + 12, Y0 + 2 }, 16, Bone); } }
@@ -97,6 +98,15 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		if (M->Rows.Num() > D->Menus.Shown) { const double H = D->Menus.Shown * Rh, F = double(D->Menus.Shown) / M->Rows.Num(); P.Box({ Px + Pw - 14, Py }, { 4, H }, FLinearColor(0.08f, 0.07f, 0.06f)); P.Box({ Px + Pw - 14, Py + H * Top / M->Rows.Num() }, { 4, H * F }, Dim); }
 		const double Hy = bTitle ? Ht - 66 : 110 + Ph - 68; if (M->Rows.IsValidIndex(M->Index) && !M->Rows[M->Index].Help.IsEmpty()) P.Text(M->Rows[M->Index].Help, { bTitle ? 110 : Px + 36, Hy }, 14, M->Rows[M->Index].bOn ? Bone * 0.8f : Amber);
 		FString Hint = FDSInput::Prompt(EDS::Accept, bPad) + TEXT("  Choose"); if (M->bCanBack) Hint += TEXT("      ") + FDSInput::Prompt(EDS::Back, bPad) + TEXT("  Back"); if (M->OnAlt) Hint += TEXT("      ") + FDSInput::Prompt(EDS::Alt, bPad) + TEXT("  ") + M->AltText; if (M->Tabs.Num()) Hint += TEXT("      ") + FDSInput::Prompt(EDS::TabPrev, bPad) + TEXT(" / ") + FDSInput::Prompt(EDS::TabNext, bPad) + TEXT("  Tabs"); P.Text(Hint, { bTitle ? 110 : Px + 36, Hy + 28 }, 13, Dim * 1.3f);
+	}
+	if (D->Guide && !D->Guide->bOver)          // the first day's steps, also beside the pack
+	{
+		const FDSMenu* M = D->Menus.Top(); const double Wide = M ? (Wd - (M->bWide ? 1080 : 760)) / 2 - 88 : 430; if (Wide > 200 && (!M || M->Name == TEXT("pack") || M->Name == TEXT("loot")))
+		{
+			const auto Ln = FPen::Wrap(D->Guide->Text(bPad), 19, Wide); const bool bEnd = D->Guide->Step >= FDSGuide::End; const double Y0 = bEnd ? 84 : 34; P.Box({ 28, Y0 - 10 }, { Wide + 32, 74.0 + Ln.Num() * 30 }, FLinearColor(0.01f, 0.009f, 0.008f, 0.72f)); P.Box({ 28, Y0 - 10 }, { 4, 74.0 + Ln.Num() * 30 }, D->Guide->bDone ? Good * 1.5f : Amber);
+			P.Text(D->Guide->Title(), { 46, Y0 - 4 }, 23, D->Guide->bDone ? Good * 1.5f : Amber, 0, true); double Yt = Y0 + 34; for (const FString& X : Ln) { P.Text(X, { 46, Yt }, 19, Bone); Yt += 30; }
+			if (!M && D->Guide->Step < 2) P.Text(FDSInput::Prompt(EDS::Pause, bPad) + TEXT(" to skip the tutorial"), { 46, Yt + 8 }, 14, Dim * 1.4f);
+		}
 	}
 	if (D->FadeIn > 0) P.Box({ 0, 0 }, { Wd, Ht }, FLinearColor(0, 0, 0, FMath::Min(1.f, D->FadeIn)));
 	return L;

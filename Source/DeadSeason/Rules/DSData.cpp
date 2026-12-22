@@ -1,6 +1,8 @@
 #include "Rules/DSData.h"
 #include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -12,38 +14,91 @@ namespace DSData
 static TMap<FString, TArray<FJson>> Lists;
 static TMap<FString, TMap<FString, FJson>> Index;
 static bool bLoaded = false;
+static FMods ModInfo;
+static TMap<FString, FJson> AsItems;                        // a weapon carried as an item
 
+/** Lays B over A: objects field by field, everything else replaced. */
+static void Merge(const FJson& A, const FJson& B)
+{
+	for (const auto& P : B->Values)
+	{
+		const FString K(*P.Key); const TSharedPtr<FJsonObject> *Old, *New;
+		if (P.Value->TryGetObject(New) && A->TryGetObjectField(K, Old)) { FJson C = MakeShared<FJsonObject>(); C->Values = (*Old)->Values; Merge(C, *New); A->SetObjectField(K, C); }
+		else A->SetField(K, P.Value);
+	}
+}
+static FJson Read(const FString& File, FString& Why)
+{
+	FString Text; FJson Root; if (IFileManager::Get().FileSize(*File) > 16 * 1024 * 1024) { Why = TEXT("too big"); return nullptr; }
+	if (!FFileHelper::LoadFileToString(Text, *File)) { Why = TEXT("can't be read"); return nullptr; }
+	TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(Text); if (!FJsonSerializer::Deserialize(R, Root) || !Root) { Why = R->GetErrorMessage(); if (Why.IsEmpty()) Why = TEXT("not a JSON object"); return nullptr; }
+	return Root;
+}
+static void AddFile(const FJson& Root, const FString& Mod)
+{
+	for (const auto& Pair : Root->Values)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Arr; const FString Kind(*Pair.Key); auto& L = Lists.FindOrAdd(Kind);
+		if (Pair.Value->Type == EJson::Object) { if (!Mod.IsEmpty() && L.Num()) Merge(L[0], Pair.Value->AsObject()); else L.Add(Pair.Value->AsObject()); continue; }
+		if (!Pair.Value->TryGetArray(Arr)) continue; auto& Ix = Index.FindOrAdd(Kind);
+		for (const auto& V : *Arr)
+		{
+			const TSharedPtr<FJsonObject>* O; if (!V->TryGetObject(O)) continue; const FString Id = Str(*O, TEXT("id"));
+			if (Mod.IsEmpty()) { L.Add(*O); Ix.Add(Id, *O); continue; }
+			if (Id.IsEmpty()) { ModInfo.Problems.Add(FString::Printf(TEXT("%s: something in \"%s\" has no id"), *Mod, *Kind)); continue; }
+			const FJson* Old = Ix.Find(Id);
+			if (Flag(*O, TEXT("remove"))) { if (Old) { const FJson Gone = *Old; L.Remove(Gone); Ix.Remove(Id); } }
+			else if (Old) Merge(*Old, *O); else { L.Add(*O); Ix.Add(Id, *O); }
+		}
+	}
+}
+TArray<FString> ModFolders()
+{
+	TArray<FString> F; FString Only; if (FParse::Value(FCommandLine::Get(), TEXT("ModDir="), Only)) { F.Add(Only); return F; }
+#if !WITH_EDITOR
+	F.Add(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../Mods")));       // next to the game
+#endif
+	F.Add(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Mods"))); return F;
+}
+/** Points at things that don't exist would only show up later as something missing, so say so now. */
+static void Check()
+{
+	auto Miss = [](const TCHAR* Kind, const FString& Id) { return !Id.IsEmpty() && !Entry(Kind, Id); }; auto Bad = [](const FString& T) { if (ModInfo.Problems.Num() < 40) ModInfo.Problems.AddUnique(T); };
+	auto Item = [&](const FString& Who, const FString& Id) { if (Miss(TEXT("items"), Id) && Miss(TEXT("weapons"), Id)) Bad(FString::Printf(TEXT("%s uses an unknown item, %s"), *Who, *Id)); };
+	for (const FJson& W : List(TEXT("weapons"))) if (Has(W, TEXT("ammo"))) Item(Str(W, TEXT("id")), Str(W, TEXT("ammo")));
+	for (const FJson& T : List(TEXT("loot_tables"))) for (const FJson& E : Objs(T, TEXT("entries"))) Item(Str(T, TEXT("id")), Str(E, TEXT("item")));
+	for (const FJson& B : List(TEXT("buildings"))) for (const FJson& L : Objs(B, TEXT("levels"))) for (const auto& C : Counts(L, TEXT("cost"))) Item(Str(B, TEXT("id")), C.Key);
+	for (const FJson& S : List(TEXT("survivors"))) for (const FString& W : Strs(S, TEXT("weapons"))) if (Miss(TEXT("weapons"), W)) Bad(FString::Printf(TEXT("%s has an unknown weapon, %s"), *Str(S, TEXT("id")), *W));
+	for (const FJson& E : List(TEXT("enemies"))) { if (Miss(TEXT("behaviors"), Str(E, TEXT("behavior")))) Bad(FString::Printf(TEXT("%s has an unknown behavior, %s"), *Str(E, TEXT("id")), *Str(E, TEXT("behavior")))); if (Miss(TEXT("loot_tables"), Str(E, TEXT("loot_table")))) Bad(FString::Printf(TEXT("%s has an unknown loot table, %s"), *Str(E, TEXT("id")), *Str(E, TEXT("loot_table")))); }
+	for (const FJson& A : List(TEXT("areas")))
+	{
+		for (const FJson& S : Objs(A, TEXT("spawns"))) if (Miss(TEXT("enemies"), Str(S, TEXT("enemy")))) Bad(FString::Printf(TEXT("%s has an unknown enemy, %s"), *Str(A, TEXT("id")), *Str(S, TEXT("enemy"))));
+		for (const FJson& I : Objs(A, TEXT("interactables"))) { if (Miss(TEXT("loot_tables"), Str(I, TEXT("loot_table")))) Bad(FString::Printf(TEXT("%s has an unknown loot table, %s"), *Str(A, TEXT("id")), *Str(I, TEXT("loot_table")))); if (Miss(TEXT("survivors"), Str(I, TEXT("survivor")))) Bad(FString::Printf(TEXT("%s has an unknown survivor, %s"), *Str(A, TEXT("id")), *Str(I, TEXT("survivor")))); }
+	}
+	for (const FJson& Q : List(TEXT("quests"))) for (const FString& N : Strs(Obj(Q, TEXT("rewards")), TEXT("start"))) if (Miss(TEXT("quests"), N)) Bad(FString::Printf(TEXT("%s starts an unknown task, %s"), *Str(Q, TEXT("id")), *N));
+}
+const FMods& Mods() { Load(); return ModInfo; }
+void Reload() { Lists.Empty(); Index.Empty(); AsItems.Empty(); ModInfo = FMods(); bLoaded = false; Load(); }
 void Load()
 {
 	if (bLoaded) return;
-	bLoaded = true;
-	TArray<FString> Files;
-	IFileManager::Get().FindFilesRecursive(Files, *(FPaths::ProjectContentDir() / TEXT("Data")), TEXT("*.json"), true, false);
-	Files.Sort();
-	for (const FString& File : Files)
+	bLoaded = true; IFileManager& FM = IFileManager::Get(); FString Why;
+	TArray<FString> Files; FM.FindFilesRecursive(Files, *(FPaths::ProjectContentDir() / TEXT("Data")), TEXT("*.json"), true, false); Files.Sort();
+	for (const FString& File : Files) if (const FJson Root = Read(File, Why)) AddFile(Root, FString()); else UE_LOG(LogDSData, Error, TEXT("Can't read %s: %s"), *File, *Why);
+	for (const FString& Dir : ModFolders())
 	{
-		FString Text; FJson Root;
-		if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
+		TArray<FString> Subs; FM.FindFiles(Subs, *(Dir / TEXT("*")), false, true); Subs.Sort();
+		for (const FString& Sub : Subs)
 		{
-			UE_LOG(LogDSData, Error, TEXT("Can't read %s"), *File);
-			continue;
-		}
-		for (const auto& Pair : Root->Values)
-		{
-			const TArray<TSharedPtr<FJsonValue>>* Arr;
-			const FString Kind(*Pair.Key);
-			if (Pair.Value->Type == EJson::Object) { Lists.FindOrAdd(Kind).Add(Pair.Value->AsObject()); continue; }
-			if (!Pair.Value->TryGetArray(Arr)) continue;
-			for (const auto& V : *Arr)
-			{
-				const TSharedPtr<FJsonObject>* O;
-				if (!V->TryGetObject(O)) continue;
-				Lists.FindOrAdd(Kind).Add(*O);
-				Index.FindOrAdd(Kind).Add(Str(*O, TEXT("id")), *O);
-			}
+			const FString Path = Dir / Sub; FString Name = Sub; const FString Info = Path / TEXT("mod.json");
+			if (FM.FileExists(*Info)) { if (const FJson I = Read(Info, Why)) { if (!Flag(I, TEXT("enabled"), true)) continue; Name = Str(I, TEXT("name"), Sub).Left(60); } else ModInfo.Problems.Add(Sub + TEXT("/mod.json: ") + Why); }
+			TArray<FString> Own; FM.FindFilesRecursive(Own, *Path, TEXT("*.json"), true, false); Own.Sort(); ModInfo.Loaded.Add(Name);
+			for (const FString& File : Own) if (FPaths::GetCleanFilename(File) != TEXT("mod.json")) { if (const FJson Root = Read(File, Why)) AddFile(Root, Name); else ModInfo.Problems.Add(Sub / FPaths::GetCleanFilename(File) + TEXT(": ") + Why); }
 		}
 	}
-	UE_LOG(LogDSData, Display, TEXT("Loaded %d data files, %d kinds"), Files.Num(), Lists.Num());
+	if (ModInfo.Loaded.Num()) Check();
+	UE_LOG(LogDSData, Display, TEXT("Loaded %d data files, %d kinds, %d mods"), Files.Num(), Lists.Num(), ModInfo.Loaded.Num());
+	for (const FString& P : ModInfo.Problems) UE_LOG(LogDSData, Warning, TEXT("Mod problem: %s"), *P);
 }
 
 const TArray<FJson>& List(const FString& Kind) { Load(); return Lists.FindOrAdd(Kind); }
@@ -56,7 +111,6 @@ FJson Entry(const FString& Kind, const FString& Id)
 FJson Item(const FString& Id)
 {
 	if (FJson I = Entry(TEXT("items"), Id)) return I;
-	static TMap<FString, FJson> AsItems;                    // a weapon carried as an item
 	if (FJson* Known = AsItems.Find(Id)) return *Known;
 	FJson W = Weapon(Id);
 	if (!W) return nullptr;

@@ -8,6 +8,10 @@ using FJson = TSharedPtr<FJsonObject>;
 namespace DSData
 {
 	void Load();
+	struct FMods { TArray<FString> Loaded, Problems; };
+	const FMods& Mods();                                            // what was loaded on top, and anything wrong with it
+	TArray<FString> ModFolders();                                   // each subfolder of these is a mod: JSON only, never code
+	void Reload();                                                  // forgets everything read so far; only while no game is running
 	const TArray<FJson>& List(const FString& Kind);                 // "items", "weapons", "areas", ...
 	FJson Entry(const FString& Kind, const FString& Id);            // null when unknown
 	FJson Item(const FString& Id);                                  // items, and weapons as items

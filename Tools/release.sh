@@ -11,7 +11,7 @@ mkdir -p "$T"
   | grep -vE '^(DeadSeason/Binaries/Linux/DeadSeason|DeadSeason/Binaries/Win64/DeadSeason\.exe|DeadSeason\.sh|DeadSeason\.exe)$|\.(pdb|sym|debug)$|^$' ) > "$R/files-$2.txt"
 ( cd "Packaged/$P"; find . -type f -printf '%P\n' | sort | comm -13 "$R/files-$2.txt" - | sed 's/^/not included: /' )
 tar -cf - -C "Packaged/$P" -T "$R/files-$2.txt" | tar -xf - -C "$T"
-cp CREDITS.md "$T/CREDITS.txt"
+cp CREDITS.md "$T/CREDITS.txt"; cp -r Mods "$T/Mods"
 if [ "$2" = linux ]; then
   mv "$T/DeadSeason-Linux-Shipping.sh" "$T/DeadSeason.sh"; START="./DeadSeason.sh"
   [ -x "$T/DeadSeason/Binaries/Linux/DeadSeason-Linux-Shipping" ]

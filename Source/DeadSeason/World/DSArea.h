@@ -26,6 +26,7 @@ public:
 	void UpdateRepairs();
 	void Tick2(float Dt, const FVector& Eye, const FVector& Player, float Daylight);           // fades, gate, falling trees, lamps
 	int32 AddBag(const FVector& P, const FDSItems& Items, const FString& Id);
+	void Marker(const FVector* P);                 // a soft light to walk to; nothing removes it
 	void RemoveSpot(int32 I); void Fell(int32 Tree, const FVector& Away);
 	FVector2D HalfSize() const { return Half; }
 	FJson Def; FString Id; FDSGrid Grid; TArray<FDSSpot> Spots; TArray<FDSTree> Trees; TArray<FDSHeat> Heat; TArray<FDSUnit> Units; bool bGateShut = false;
@@ -40,6 +41,7 @@ private:
 	TMap<FString, TArray<USceneComponent*>> Groups; FString Group; int32 Unit = -1; TArray<TTuple<FString, FVector, FVector2D, double>> Blocks;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Doors; float GateOpen = 1; FVector GatePos; double GateYaw = 0; bool bGateBlocked = false; FString WallKey;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lamps; UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Fires;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> MarkParts;
 	TMap<FString, UHierarchicalInstancedStaticMeshComponent*> Cover;
 
 	UStaticMeshComponent* Add(UStaticMesh* M, const FTransform& T, UMaterialInterface* Mat, bool bSolid);

@@ -4,7 +4,7 @@
 #include "Rules/DSState.h"
 #include "DSGame.generated.h"
 
-struct FDSOptions { int32 Volume = 80, Music = 60, Quality = 2, MaxFps = 60, Zoom = 18; bool bFullscreen = true, bShake = true, bAssist = true, bRumble = true, bMetric = false; };
+struct FDSOptions { int32 Volume = 80, Music = 60, Quality = 2, MaxFps = 60, Zoom = 18; bool bFullscreen = true, bShake = true, bAssist = true, bRumble = true, bVoice = true, bGuide = true, bMetric = false; };
 struct FDSSave { FString Slot, Text; bool bGood = false; };
 
 /** Lives as long as the program: the game state, saves and options. */
