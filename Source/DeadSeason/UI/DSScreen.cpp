@@ -8,6 +8,8 @@
 #include "Styling/CoreStyle.h"
 #include "World/DSGame.h"
 #include "World/DSGuide.h"
+#include "World/DSNet.h"
+#include "World/DSUpdate.h"
 #include "World/DSWorld.h"
 
 static const FLinearColor Bone(0.80f, 0.74f, 0.62f), Dim(0.42f, 0.38f, 0.32f), Amber(1.0f, 0.60f, 0.16f), Rust(0.55f, 0.12f, 0.05f), Ink(0.010f, 0.009f, 0.008f), Good(0.42f, 0.62f, 0.25f);
@@ -52,6 +54,7 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		const bool bRain = S.Weather == TEXT("rain"); FRandomStream R(5); const double T = D->Now; const int32 N = S.Weather == TEXT("blizzard") ? 260 : bRain ? 150 : 130;
 		for (int32 I = 0; I < N; ++I) { const double V = bRain ? R.FRandRange(1500, 2100) : R.FRandRange(90, 220) * (N > 200 ? 3 : 1), X0 = R.FRandRange(-0.1, 1.1) * Wd, Y0 = R.FRand() * Ht, Y = FMath::Fmod(Y0 + V * T, Ht + 60) - 40, X = bRain ? X0 - Y * 0.08 : FMath::Fmod(X0 + (N > 200 ? T * 500 : 0) + FMath::Sin(T * 0.8 + I) * 30, Wd * 1.1); P.Box({ X, Y }, bRain ? FVector2D(1.2, 26) : FVector2D(3.4, 3.4) * R.FRandRange(0.6, 1.3), bRain ? FLinearColor(0.6f, 0.7f, 0.8f, 0.16f) : FLinearColor(0.85f, 0.88f, 0.92f, 0.6f)); }
 	}
+	if (D->bTitle) { const FString U = FDSUpdate::Get().Status(); P.Text(TEXT("Version ") + FDSUpdate::Version(), { Wd - 44, 1016 }, 15, Dim * 1.3f, 1); if (!U.IsEmpty()) P.Text(U, { Wd - 44, 988 }, 17, Bone, 1); }
 	if (!D->bTitle && D->Player)
 	{
 		const FDSSurvivor* M = S.Roster.Find(D->Player->Id); if (!M) return L; const double Max = S.MaxHp(D->Player->Id);
@@ -108,6 +111,7 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 			if (!M && D->Guide->Step < 2) P.Text(FDSInput::Prompt(EDS::Pause, bPad) + TEXT(" to skip the tutorial"), { 46, Yt + 8 }, 14, Dim * 1.4f);
 		}
 	}
+	if (!D->bTitle && D->Net) { double Y = 926; for (const auto& F : D->Net->Mates()) { P.Text(F.Name, { 44, Y }, 15, Bone); P.Bar({ 210, Y + 7 }, 132, 8, F.Health, Rust); Y -= 28; } }
 	if (D->FadeIn > 0) P.Box({ 0, 0 }, { Wd, Ht }, FLinearColor(0, 0, 0, FMath::Min(1.f, D->FadeIn)));
 	return L;
 }

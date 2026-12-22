@@ -1,0 +1,46 @@
+# the host half of the two-player test: run with Tools/test_coop.sh
+wait 0.5
+new sam
+wait 0.5
+god
+store wood 300
+store scrap 100
+store cloth 50
+store nails 100
+host
+until 40 players 2
+until 15 bodies 2
+say friend is here
+# the friend puts 9 shells away, takes some food, and starts the wall
+until 40 stash bolts 9
+until 40 building palisade 1
+advance 900
+until 5 level palisade 1
+wait 2
+area outskirts
+until 20 bodies 2
+wait 2
+near walker 4 5
+until 60 kills 3
+until 60 felled 1
+until 60 looted 1
+until 60 rescued 1
+until 60 nests 1
+until 60 deaths 1
+until 30 bodies 2
+say friend carried on as someone else
+wait 1
+area homestead
+until 20 bodies 2
+wait 2
+day 5
+hour 22
+raid
+until 20 dead 3
+wait 6
+say raid
+hour 12
+wait 1
+save slot1
+say done
+wait 3

@@ -51,6 +51,7 @@ public:
 	FDSState();
 	void NewGame(const FString& Survivor);
 	void Advance(double Minutes);
+	static FJson PersonJson(const FDSSurvivor& S); static FDSSurvivor PersonFrom(const FJson& B);
 	FString ToJson() const; bool FromJson(const FString& Text);
 
 	// -- time

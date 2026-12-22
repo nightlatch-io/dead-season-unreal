@@ -6,6 +6,7 @@
 #include "UnrealClient.h"
 #include "World/DSGame.h"
 #include "World/DSGuide.h"
+#include "World/DSNet.h"
 #include "World/DSWorld.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDSPlay, Log, All);
@@ -43,13 +44,25 @@ void FDSPlay::Next(ADSWorld& W)
 	else if (C == TEXT("area")) { W.Menus.CloseAll(); W.LoadArea(A[1]); } else if (C == TEXT("close")) W.Menus.CloseAll();
 	else if (C == TEXT("hour")) S.Minute = N(1) * 60; else if (C == TEXT("weather")) S.Weather = A[1]; else if (C == TEXT("day")) S.Day = int32(N(1)); else if (C == TEXT("advance")) S.Advance(N(1));
 	else if (C == TEXT("tp")) { if (W.Player) W.Player->SetActorLocation(W.Area->Grid.Nearest(DSData::ToWorld({ N(1), N(2) }))); }
+	else if (C == TEXT("pick"))      // walk down a menu with the D-pad until this row is selected
+	{
+		static int32 Tries = 0; const FDSMenu* M = W.Menus.Top(); const FString Got = M && M->Rows.IsValidIndex(M->Index) ? M->Rows[M->Index].Text : FString(); if (Got.Contains(Rest)) { Tries = 0; Say(TEXT("ok   ") + Ln); } else if (!M || ++Tries > 80) { Tries = 0; ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: no row %s"), At, *Rest); } else { --At; Keys.Add(KeyOf(TEXT("down"))); Left = 0.06; Lines.Insert(TEXT("wait 0.08"), At); }
+	}
+	else if (C == TEXT("tree")) { double Best = 1e18; FVector At0 = FVector::ZeroVector; for (const FDSTree& T : W.Area->Trees) if (const double D = FVector::DistSquared2D(T.Pos, W.Player->GetActorLocation()); T.Fall < 0 && D < Best) { Best = D; At0 = T.Pos; } const FVector P = W.Area->Grid.Nearest(At0 + FVector(0, 120, 0)); W.Player->SetActorLocation(P); const FVector2D F = DSData::ToData(At0) - DSData::ToData(P); Lines.Insert({ FString::Printf(TEXT("chopat %.2f %.2f"), F.X, F.Y) }, At); }
+	else if (C == TEXT("chopat")) { Aim = FVector2D(N(1), N(2)).GetSafeNormal(); Keys = { KeyOf(TEXT("aim")), KeyOf(TEXT("attack")) }; Left = 9; }
 	else if (C == TEXT("spot")) { const FDSSpot* P = W.Area->Spots.FindByPredicate([&](const FDSSpot& X) { return X.Type == A[1] || X.Id == A[1]; }); if (P) W.Player->SetActorLocation(W.Area->Grid.Nearest(P->Pos)); else { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("no spot %s"), *A[1]); } }
-	else if (C == TEXT("near")) { for (int32 I = 0; I < int32(N(2)); ++I) W.Spawn(A[1], W.Player->GetActorLocation() + FVector(FMath::Cos(I * 1.3), FMath::Sin(I * 1.3), 0) * N(3) * 100); }
+	else if (C == TEXT("near")) { for (int32 I = 0; I < int32(N(2)); ++I) if (!W.Spawn(A[1], W.Player->GetActorLocation() + FVector(FMath::Cos(I * 1.3), FMath::Sin(I * 1.3), 0) * N(3) * 100)) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: can't spawn %s"), At, *A[1]); break; } }
 	else if (C == TEXT("weapon")) { FDSSurvivor* M = S.Roster.Find(S.Player); M->Weapons.AddUnique(A[1]); M->Equipped = M->Weapons.Find(A[1]); M->bGearSet = true; W.Player->Hold(S.HeldWeapon(S.Player)); } else if (C == TEXT("give")) S.Roster.Find(S.Player)->Pack.FindOrAdd(A[1]) += int32(N(2)); else if (C == TEXT("store")) S.Add(A[1], int32(N(2)));
-	else if (C == TEXT("level")) { FDSBuilding& B = S.Buildings.FindOrAdd(A[1]); B.Level = B.Target = int32(N(2)); S.RestoreWall(); W.LoadArea(TEXT("homestead")); } else if (C == TEXT("raid")) { W.bRaid = false; S.bRaidFought = false; W.StartRaid(); } else if (C == TEXT("god")) W.bGod = true; else if (C == TEXT("hurt")) W.HurtPerson(W.Player, N(1), W.Player->GetActorLocation() + FVector(100, 0, 0));
+	else if (C == TEXT("level")) { FDSBuilding& B = S.Buildings.FindOrAdd(A[1]); B.Level = B.Target = int32(N(2)); S.RestoreWall(); W.LoadArea(TEXT("homestead")); } else if (C == TEXT("raid")) { W.bRaid = false; S.bRaidFought = false; W.StartRaid(); } else if (C == TEXT("god")) W.bGod = true; else if (C == TEXT("mortal")) W.bGod = false; else if (C == TEXT("save")) { if (!W.Game->Save(A[1])) ++Bad; } else if (C == TEXT("hurt")) W.HurtPerson(W.Player, N(1), W.Player->GetActorLocation() + FVector(100, 0, 0));
 	else if (C == TEXT("shot")) { FScreenshotRequest::RequestScreenshot(Out / A[1] + TEXT(".png"), true, false); Left = 0.25; } else if (C == TEXT("perf0")) { Frames = Time = Worst = 0; }
 	else if (C == TEXT("perf")) Say(FString::Printf(TEXT("PERF %s %.1f fps avg, worst frame %.0f ms"), *Rest, Frames / FMath::Max(0.001, Time), Worst * 1000));
-	else if (C == TEXT("guide")) W.StartGuide();
+	else if (C == TEXT("guide")) W.StartGuide(); else if (C == TEXT("host")) { if (!W.Net->Host()) ++Bad; } else if (C == TEXT("join")) W.Net->Join(A[1]);
+	else if (C == TEXT("until"))       // until <seconds> players|players_is|area|count|wood_below|builds|alive|kills|looted <value>: waits for something the other player does
+	{
+		static int32 Line = -1; static double End = 0; if (Line != At) { Line = At; End = FPlatformTime::Seconds() + N(1); } const FString& K = A[2]; int32 V = 0; bool b = false;
+		if (K == TEXT("players")) { V = W.Net->Players(); b = V == int32(N(3)); } else if (K == TEXT("area")) b = W.Area && W.Area->Id == A[3]; else if (K == TEXT("stash")) { V = S.Count(A[3]); b = V >= int32(N(4)); } else if (K == TEXT("building")) { V = S.Buildings.FindRef(A[3]).Target; b = V >= int32(N(4)); } else if (K == TEXT("dead")) { V = W.Alive(); b = V >= int32(N(3)); } else if (K == TEXT("nodead")) { V = W.Alive(); b = V == 0; } else if (K == TEXT("kills")) { V = S.Kills; b = V >= int32(N(3)); } else if (K == TEXT("bodies")) { for (auto& P : W.People) V += P->Kind != EDSKind::Dead && !P->bGone; b = V >= int32(N(3)); } else if (K == TEXT("day")) { V = S.Day; b = V >= int32(N(3)); } else if (K == TEXT("title")) b = W.bTitle; else if (K == TEXT("pack")) { V = S.Roster.Find(S.Player) ? S.Roster.Find(S.Player)->Pack.FindRef(A[3]) : 0; b = V >= int32(N(4)); } else if (K == TEXT("level")) { V = S.Level(A[3]); b = V >= int32(N(4)); } else if (K == TEXT("nests")) { V = S.Area(W.Area->Id).Nests.Num(); b = V >= int32(N(3)); } else if (K == TEXT("rescued")) { V = S.Area(W.Area->Id).Rescued.Num(); b = V >= int32(N(3)); } else if (K == TEXT("bags")) { for (const FDSSpot& X : W.Area->Spots) V += X.Id.StartsWith(TEXT("drop_")); b = V >= int32(N(3)); } else if (K == TEXT("looted")) { V = S.Area(W.Area->Id).Looted.Num(); b = V >= int32(N(3)); } else if (K == TEXT("deaths")) { V = S.Deaths; b = V >= int32(N(3)); } else if (K == TEXT("hurt")) { const FDSSurvivor* Q = S.Roster.Find(S.Player); V = Q ? int32(Q->Hp) : 0; b = V < int32(N(3)); } else if (K == TEXT("raid")) b = W.bRaid; else if (K == TEXT("menu")) b = W.Menus.Top() && W.Menus.Top()->Name == A[3]; else if (K == TEXT("felled")) { V = S.Area(W.Area->Id).Felled.Num(); b = V >= int32(N(3)); }
+		if (b) Say(FString::Printf(TEXT("ok   %s"), *Rest)); else if (FPlatformTime::Seconds() > End) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: gave up on '%s' at %d  %s"), At, *Rest, V, *W.Net->Trouble); } else { --At; Line = At + 1; Left = 0.05; }
+	}
 	else if (C == TEXT("spawn")) { if (!W.Player || !W.Spawn(A[1], W.Player->GetActorLocation() + FVector(N(2) * 100, N(3) * 100, 0))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: can't spawn %s"), At, *A[1]); } }
 	else if (C == TEXT("unplug")) bUnplug = true;
 	else if (C == TEXT("step")) { const int32 Is = W.Guide ? W.Guide->Step : -1; if (Is != int32(N(1))) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: tutorial step %d, wanted %s"), At, Is, *A[1]); } else Say(TEXT("ok   step ") + A[1]); }

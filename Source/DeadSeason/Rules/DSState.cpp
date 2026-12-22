@@ -633,6 +633,19 @@ FDSReport FDSState::DailyTick(bool bResolved, int32 Defenders)
 static FJson New() { return MakeShared<FJsonObject>(); }
 static FJson J(const FDSItems& M) { FJson O = New(); for (const auto& P : M) O->SetNumberField(P.Key, P.Value); return O; }
 template <typename T> static TArray<TSharedPtr<FJsonValue>> JS(const T& L) { TArray<TSharedPtr<FJsonValue>> O; for (const FString& S : L) O.Add(MakeShared<FJsonValueString>(S)); return O; }
+FJson FDSState::PersonJson(const FDSSurvivor& S)
+{
+	FJson B = New(); B->SetBoolField(TEXT("alive"), S.bAlive); B->SetNumberField(TEXT("hp"), S.Hp); B->SetNumberField(TEXT("hunger"), S.Hunger); B->SetNumberField(TEXT("thirst"), S.Thirst);
+		B->SetNumberField(TEXT("fatigue"), S.Fatigue); B->SetNumberField(TEXT("warmth"), S.Warmth); B->SetNumberField(TEXT("morale"), S.Morale); B->SetStringField(TEXT("job"), S.Job); B->SetStringField(TEXT("backpack"), S.Backpack); B->SetStringField(TEXT("quick"), S.Quick);
+		B->SetNumberField(TEXT("equipped"), S.Equipped); B->SetBoolField(TEXT("gear_set"), S.bGearSet); B->SetArrayField(TEXT("weapons"), JS(S.Weapons)); B->SetObjectField(TEXT("mags"), J(S.Mags)); B->SetObjectField(TEXT("durability"), J(S.Durability)); B->SetObjectField(TEXT("pack"), J(S.Pack));
+	return B;
+}
+FDSSurvivor FDSState::PersonFrom(const FJson& B)
+{
+	FDSSurvivor S; S.bAlive = Flag(B, TEXT("alive"), true); S.Hp = Num(B, TEXT("hp"), 100); S.Hunger = Num(B, TEXT("hunger"), 85); S.Thirst = Num(B, TEXT("thirst"), 85); S.Fatigue = Num(B, TEXT("fatigue"), 10);
+		S.Warmth = Num(B, TEXT("warmth"), 100); S.Morale = Num(B, TEXT("morale"), 70); S.Job = Str(B, TEXT("job"), TEXT("idle")); S.Backpack = Str(B, TEXT("backpack")); S.Quick = Str(B, TEXT("quick")); S.Equipped = int32(Num(B, TEXT("equipped"))); S.bGearSet = Flag(B, TEXT("gear_set"));
+		S.Weapons = Strs(B, TEXT("weapons")); S.Mags = Counts(B, TEXT("mags")); S.Durability = Counts(B, TEXT("durability")); S.Pack = Counts(B, TEXT("pack")); return S;
+}
 FString FDSState::ToJson() const
 {
 	FJson O = New();
@@ -644,9 +657,7 @@ FString FDSState::ToJson() const
 	O->SetObjectField(TEXT("buildings"), M); M = New();
 	for (const auto& P : Roster)
 	{
-		const FDSSurvivor& S = P.Value; FJson B = New(); B->SetBoolField(TEXT("alive"), S.bAlive); B->SetNumberField(TEXT("hp"), S.Hp); B->SetNumberField(TEXT("hunger"), S.Hunger); B->SetNumberField(TEXT("thirst"), S.Thirst);
-		B->SetNumberField(TEXT("fatigue"), S.Fatigue); B->SetNumberField(TEXT("warmth"), S.Warmth); B->SetNumberField(TEXT("morale"), S.Morale); B->SetStringField(TEXT("job"), S.Job); B->SetStringField(TEXT("backpack"), S.Backpack); B->SetStringField(TEXT("quick"), S.Quick);
-		B->SetNumberField(TEXT("equipped"), S.Equipped); B->SetBoolField(TEXT("gear_set"), S.bGearSet); B->SetArrayField(TEXT("weapons"), JS(S.Weapons)); B->SetObjectField(TEXT("mags"), J(S.Mags)); B->SetObjectField(TEXT("durability"), J(S.Durability)); B->SetObjectField(TEXT("pack"), J(S.Pack));
+		const FJson B = PersonJson(P.Value);
 		M->SetObjectField(P.Key, B);
 	}
 	O->SetObjectField(TEXT("roster"), M); M = New();
@@ -677,9 +688,7 @@ bool FDSState::FromJson(const FString& Text)
 	Roster.Reset();
 	for (const auto& P : Ro->Values)
 	{
-		const FString Id(*P.Key); const FJson B = Obj(Ro, *Id); FDSSurvivor S; S.bAlive = Flag(B, TEXT("alive"), true); S.Hp = Num(B, TEXT("hp"), 100); S.Hunger = Num(B, TEXT("hunger"), 85); S.Thirst = Num(B, TEXT("thirst"), 85); S.Fatigue = Num(B, TEXT("fatigue"), 10);
-		S.Warmth = Num(B, TEXT("warmth"), 100); S.Morale = Num(B, TEXT("morale"), 70); S.Job = Str(B, TEXT("job"), TEXT("idle")); S.Backpack = Str(B, TEXT("backpack")); S.Quick = Str(B, TEXT("quick")); S.Equipped = int32(Num(B, TEXT("equipped"))); S.bGearSet = Flag(B, TEXT("gear_set"));
-		S.Weapons = Strs(B, TEXT("weapons")); S.Mags = Counts(B, TEXT("mags")); S.Durability = Counts(B, TEXT("durability")); S.Pack = Counts(B, TEXT("pack")); Roster.Add(Id, S);
+		const FString Id(*P.Key); const FDSSurvivor S = PersonFrom(Obj(Ro, *Id)); Roster.Add(Id, S);
 	}
 	Quests.Reset(); if (const FJson Q = Obj(O, TEXT("quests"))) for (const auto& P : Q->Values)
 	{

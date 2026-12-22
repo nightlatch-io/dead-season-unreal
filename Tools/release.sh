@@ -19,6 +19,6 @@ else
   START="DeadSeason.exe"; [ ! -e "$T/DeadSeason-Win64-Shipping.exe" ] || mv "$T/DeadSeason-Win64-Shipping.exe" "$T/DeadSeason.exe"
   [ -e "$T/DeadSeason.exe" ] && [ -e "$T/DeadSeason/Binaries/Win64/DeadSeason-Win64-Shipping.exe" ]
 fi
-printf 'Dead Season, early Unreal build %s\n\nUnpack everything, then start %s.\nThis is an early build, not the full game. A controller is recommended.\n' "$V" "$START" > "$T/README.txt"
-cd "$R/stage"; if [ "$2" = linux ]; then tar -I 'zstd -T6 -10' -cf "../$N.tar.zst" "$N"; else python3 -I -m zipfile -c "../$N.zip" "$N"; fi
-ls -la "$R" | grep "$N"
+printf 'Dead Season, early Unreal build %s\n\nUnpack everything, then start %s.\n%sThis is an early build, not the full game. A controller is recommended.\nThe game updates itself. Options has a switch for that. Your saved games are kept.\n' "$V" "$START" "$([ "$2" = linux ] || printf 'Unpack to a short path such as C:\\Games. Windows cannot open files in very long paths.\\n')" > "$T/README.txt"
+python3 Tools/make_update.py "$T" "$2" "$V" "$R"
+( cd "$R"; sha256sum "$N.zip" > "$N.zip.sha256"; ls -la | grep "$N\|update-$2" )

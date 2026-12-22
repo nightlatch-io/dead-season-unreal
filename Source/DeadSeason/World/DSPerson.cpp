@@ -74,10 +74,10 @@ void ADSPerson::Animate(float Dt, bool bAiming)
 	const double Rel = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X)) - GetActorRotation().Yaw); const TCHAR* Way = FMath::Abs(Rel) < 55 ? TEXT("Fwd") : FMath::Abs(Rel) > 125 ? TEXT("Bwd") : Rel > 0 ? TEXT("Right") : TEXT("Left");
 	const bool bWalk = V < 2.4 && !bReady; A->Loop(UDSAnim::Clip(*(bReady ? FString::Printf(TEXT("MF_%s_Jog_%s"), Set, Way) : FString::Printf(TEXT("MF_Unarmed_%s_%s"), bWalk ? TEXT("Walk") : TEXT("Jog"), Way))), float(FMath::Clamp(V / Size / (bWalk ? 1.9 : 4.6), 0.45, 1.6)));
 }
-void ADSPerson::Swing(float L) { const TCHAR* S[] = { TEXT("MM_Attack_01"), TEXT("MM_Attack_02"), TEXT("MM_Attack_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(S[FMath::RandRange(0, 2)]), L, true); }
-void ADSPerson::Fire() { if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Fire") : TEXT("MM_Pistol_Fire")), 0.3f, true); }
-void ADSPerson::Reload(float L) { if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Reload") : TEXT("MM_Pistol_Reload")), L, true); }
-void ADSPerson::Dash() { if (auto* A = Anim()) A->Act(UDSAnim::Clip(TEXT("MM_Dash")), 0.45f, false); }
+void ADSPerson::Swing(float L) { ++Acts; ActKind = 1; const TCHAR* S[] = { TEXT("MM_Attack_01"), TEXT("MM_Attack_02"), TEXT("MM_Attack_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(S[FMath::RandRange(0, 2)]), L, true); }
+void ADSPerson::Fire() { ++Acts; ActKind = 2; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Fire") : TEXT("MM_Pistol_Fire")), 0.3f, true); }
+void ADSPerson::Reload(float L) { ++Acts; ActKind = 3; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Reload") : TEXT("MM_Pistol_Reload")), L, true); }
+void ADSPerson::Dash() { ++Acts; ActKind = 4; if (auto* A = Anim()) A->Act(UDSAnim::Clip(TEXT("MM_Dash")), 0.45f, false); }
 void ADSPerson::Flinch(bool bHard) { Flash = 0.4f; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
 void ADSPerson::Die(const FVector& D)
 {

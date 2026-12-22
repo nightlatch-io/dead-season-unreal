@@ -26,6 +26,8 @@ public:
 	FVector2D Vel = FVector2D::ZeroVector, Knock = FVector2D::ZeroVector; double Cooldown = 0; bool bLight = false;
 	// what an infected has in mind
 	EDSMind Mind = EDSMind::Idle; double Hp = 60, MaxHp = 60, T = 0, Lost = 0, Stuck = 0, SpecialCd = 0, SpecialT = 0, GroanT = 5, PathT = 0, BlockedT = 0, MeleeAt = -1, PlanT = 0; bool bRaid = false, bLeaving = false, bFar = false; FVector Goal = FVector::ZeroVector, Home = FVector::ZeroVector, RaidSpot = FVector::ZeroVector; FVector2D Rush = FVector2D::ZeroVector;
+	// someone moved by another computer
+	bool bRemote = false, bLeft = false; int32 NetId = 0, Acts = 0, ActKind = 0, SeenActs = -1; FVector WantAt = FVector::ZeroVector; FVector2D WantVel = FVector2D::ZeroVector; double WantYaw = 0, WantAge = 0;
 	TWeakObjectPtr<ADSPerson> Target; TArray<FVector> Path; FVector PathTo = FVector::ZeroVector; FVector2D Slot = FVector2D::ZeroVector;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body; UPROPERTY() TObjectPtr<UStaticMeshComponent> Item; UPROPERTY() TObjectPtr<USpotLightComponent> Torch; UPROPERTY() TObjectPtr<UPointLightComponent> Lantern;
 	UDSAnim* Anim() const;

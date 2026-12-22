@@ -3,9 +3,7 @@ wait 1
 expect menu title
 expect row New game
 shot m_title
-press down
-press down
-expect row Options
+pick Options
 press accept
 expect menu options
 shot m_options
@@ -25,11 +23,7 @@ press accept
 expect menu note
 press accept
 expect menu title
-press up
-press up
-press up
-press up
-expect row New game
+pick New game
 press accept
 expect menu new
 shot m_new
@@ -38,8 +32,7 @@ wait 1.3
 expect menu none
 press pause
 expect menu pause
-press down
-expect row Save game
+pick Save game
 press accept
 expect menu save
 press accept
@@ -114,8 +107,7 @@ press accept
 wait 1
 expect menu none
 press pause
-press up
-expect row Quit to title
+pick Quit to title
 press accept
 wait 0.5
 expect menu title

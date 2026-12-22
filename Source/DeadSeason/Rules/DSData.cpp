@@ -15,6 +15,7 @@ static TMap<FString, TArray<FJson>> Lists;
 static TMap<FString, TMap<FString, FJson>> Index;
 static bool bLoaded = false;
 static FMods ModInfo;
+static uint32 Print = 0;
 static TMap<FString, FJson> AsItems;                        // a weapon carried as an item
 
 /** Lays B over A: objects field by field, everything else replaced. */
@@ -31,7 +32,7 @@ static FJson Read(const FString& File, FString& Why)
 {
 	FString Text; FJson Root; if (IFileManager::Get().FileSize(*File) > 16 * 1024 * 1024) { Why = TEXT("too big"); return nullptr; }
 	if (!FFileHelper::LoadFileToString(Text, *File)) { Why = TEXT("can't be read"); return nullptr; }
-	TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(Text); if (!FJsonSerializer::Deserialize(R, Root) || !Root) { Why = R->GetErrorMessage(); if (Why.IsEmpty()) Why = TEXT("not a JSON object"); return nullptr; }
+	Text.ReplaceInline(TEXT("\r"), TEXT("")); Print = FCrc::StrCrc32(*Text, Print); TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(Text); if (!FJsonSerializer::Deserialize(R, Root) || !Root) { Why = R->GetErrorMessage(); if (Why.IsEmpty()) Why = TEXT("not a JSON object"); return nullptr; }
 	return Root;
 }
 static void AddFile(const FJson& Root, const FString& Mod)
@@ -77,8 +78,9 @@ static void Check()
 	}
 	for (const FJson& Q : List(TEXT("quests"))) for (const FString& N : Strs(Obj(Q, TEXT("rewards")), TEXT("start"))) if (Miss(TEXT("quests"), N)) Bad(FString::Printf(TEXT("%s starts an unknown task, %s"), *Str(Q, TEXT("id")), *N));
 }
+FString Fingerprint() { Load(); return FString::Printf(TEXT("%08x"), Print); }
 const FMods& Mods() { Load(); return ModInfo; }
-void Reload() { Lists.Empty(); Index.Empty(); AsItems.Empty(); ModInfo = FMods(); bLoaded = false; Load(); }
+void Reload() { Lists.Empty(); Index.Empty(); AsItems.Empty(); ModInfo = FMods(); Print = 0; bLoaded = false; Load(); }
 void Load()
 {
 	if (bLoaded) return;

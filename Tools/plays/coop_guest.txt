@@ -1,0 +1,89 @@
+# the guest half of the two-player test: run with Tools/test_coop.sh
+wait 1.5
+expect menu title
+join 127.0.0.1:PORT
+until 40 players 2
+until 15 bodies 2
+until 5 area homestead
+expect menu none
+god
+give bolts 9
+spot stash
+wait 0.5
+press interact
+expect menu stash
+press tabnext
+press alt
+until 5 stash bolts 9
+press tabprev
+wait 0.2
+pick Bolt
+press accept
+wait 1
+until 5 pack bolts 1
+say took from the stash
+press back
+expect menu none
+spot plan_table
+wait 0.4
+press interact
+expect menu plans
+expect row Timber Wall
+press accept
+until 10 building palisade 1
+press back
+until 20 level palisade 1
+until 30 area outskirts
+until 10 bodies 2
+weapon shotgun
+give shells 80
+wait 3
+until 20 dead 3
+fight 14
+until 20 kills 3
+weapon wood_axe
+tree
+until 10 felled 1
+spot container
+wait 0.4
+press interact
+wait 3
+say searched
+close
+until 10 looted 1
+spot rescue
+wait 0.5
+fight 6
+spot rescue
+wait 0.3
+press interact
+until 10 rescued 1
+fight 4
+weapon shotgun
+spot nest
+wait 0.5
+fight 10
+spot nest
+fight 4
+spot nest
+wait 0.3
+hold 5.6 interact
+until 15 nests 1
+say before death
+mortal
+hurt 900
+until 10 menu death
+press accept
+wait 1
+until 15 area outskirts
+until 10 bodies 2
+god
+expect menu none
+until 40 area homestead
+until 10 bodies 2
+until 60 raid
+until 20 dead 3
+wait 4
+say raid seen
+until 60 title
+say back at the title
