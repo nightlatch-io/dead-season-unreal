@@ -100,7 +100,7 @@ ADSPerson* FDSNet::Make(const FString& Sid, bool bDead, const FVector& At)
 void FDSNet::Apply(ADSPerson* P, const TArray<TSharedPtr<FJsonValue>>& R)
 {
 	auto N = [&](int32 I) { double V = 0; R[I]->TryGetNumber(V); return Safe(V, -1e6, 1e6); }; const FVector2D Hs = W.Area->HalfSize() * 100; P->WantAt = FVector(FMath::Clamp(N(3), -Hs.Y, Hs.Y), FMath::Clamp(N(4), -Hs.X, Hs.X), 0); P->WantYaw = N(5); P->WantVel = FVector2D(N(6), N(7)).GetClampedToMaxSize(2500) / 100; P->WantAge = 0;
-	if (P->Kind != EDSKind::Dead) { FString We; R[11]->TryGetString(We); if (We != P->Weapon && Weapon(We)) P->Hold(We); if (const bool b = N(10) > 0; b != P->bLight) { P->bLight = b; P->Torch->SetVisibility(b); } }
+	if (P->Kind != EDSKind::Dead) { FString We; R[11]->TryGetString(We); if (We != P->Weapon && Weapon(We)) P->Hold(We); if (const bool b = N(10) > 0; b != P->bLight) { P->bLight = b; if (P->Torch) P->Torch->SetVisibility(b); } }
 	const int32 A = int32(N(8)), K = int32(N(9)); if (A == P->SeenActs) return; const bool bFirst = P->SeenActs < 0; P->SeenActs = A; if (bFirst) return; const FVector At = P->GetActorLocation();
 	if (K == 1) { P->Swing(0.5f); W.Play(P->Kind == EDSKind::Dead ? TEXT("groan") : TEXT("swing"), &At, 0.6f); } else if (K == 2) { P->Fire(); const FString M = Str(Weapon(P->Weapon), TEXT("model")); W.Play(M == TEXT("shotgun") ? TEXT("shotgun") : M == TEXT("crossbow") ? TEXT("bow") : M == TEXT("rifle") ? TEXT("rifle") : TEXT("gunshot"), &At); W.Tracer(P->Hand(), P->Hand() + P->GetActorForwardVector() * 900); } else if (K == 3) P->Reload(2); else if (K == 4) P->Dash();
 }

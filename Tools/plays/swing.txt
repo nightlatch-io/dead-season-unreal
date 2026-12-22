@@ -1,0 +1,70 @@
+# pictures of every swing style, slowed down, then bodies left lying about
+wait 0.5
+new sam
+wait 0.5
+close
+hour 13
+zoom 4.5
+tp 0 14
+aim 1 0 0.6
+shot sw_hold
+slow 0.05
+aim 1 0 0.07 attack
+shot sw_bat1
+aim 1 0 0.05
+shot sw_bat2
+aim 1 0 0.05
+shot sw_bat3
+aim 1 0 0.05
+shot sw_bat4
+aim 1 0 0.06
+shot sw_bat5
+slow 1
+wait 1.5
+weapon wood_axe
+aim 1 0 0.4
+slow 0.05
+aim 1 0 0.2 attack
+shot sw_axe1
+aim 1 0 0.16
+shot sw_axe2
+aim 1 0 0.1
+shot sw_axe3
+slow 1
+wait 1.5
+weapon machete
+aim 1 0 0.4
+shot sw_mhold
+slow 0.05
+aim 1 0 0.09 attack
+shot sw_mach1
+aim 1 0 0.09
+shot sw_mach2
+aim 1 0 0.07
+shot sw_mach3
+slow 1
+wait 1.5
+weapon pitchfork
+slow 0.05
+aim 1 0 0.12 attack
+shot sw_fork1
+aim 1 0 0.12
+shot sw_fork2
+slow 1
+wait 1.5
+weapon shotgun
+give shells 9
+aim 1 0 0.6 aim
+shot sw_gun
+weapon revolver
+aim 1 0 0.6 aim
+shot sw_pistol
+weapon baseball_bat
+god
+zoom 8
+near walker 6 3
+fight 14
+wait 1.5
+shot sw_dead1
+wait 12
+shot sw_dead2

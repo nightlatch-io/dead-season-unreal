@@ -7,16 +7,18 @@ void FDSAnimProxy::PreUpdate(UAnimInstance* I, float Dt)
 {
 	FAnimInstanceProxy::PreUpdate(I, Dt);
 	const UDSAnim* A = CastChecked<UDSAnim>(I);
-	Base = A->Base; Old = A->Old; Over = A->Over; bUpperOnly = A->bUpper;
+	Base = A->Base; Old = A->Old; Over = A->Over; bUpperOnly = A->bUpper; Strike = A->Hit;
 }
 static void Sample(const FDSClip& C, FPoseContext& P)
 {
 	FAnimationPoseData D(P);
 	C.Seq->GetAnimationPose(D, FAnimExtractContext(C.Time, false, {}, C.bLoop));
+	FTransform& Root = P.Pose[FCompactPoseBoneIndex(0)]; Root.SetTranslation(FVector(0, 0, Root.GetTranslation().Z));          // the game moves people, never the clip
 }
-bool FDSAnimProxy::Evaluate(FPoseContext& Out)
+bool FDSAnimProxy::Evaluate(FPoseContext& Out) { Blend(Out); if (Base.Seq) Strike.Pose(Out); return true; }
+void FDSAnimProxy::Blend(FPoseContext& Out)
 {
-	if (!Base.Seq) { Out.ResetToRefPose(); return true; }
+	if (!Base.Seq) { Out.ResetToRefPose(); return; }
 	FPoseContext A(Out); Sample(Base, A);
 	if (Old.Seq && Base.Weight < 1)
 	{
@@ -25,7 +27,7 @@ bool FDSAnimProxy::Evaluate(FPoseContext& Out)
 		FAnimationRuntime::BlendTwoPosesTogether(DA, DB, Base.Weight, DM);
 		A = M;
 	}
-	if (!Over.Seq || Over.Weight <= 0) { Out = A; return true; }
+	if (!Over.Seq || Over.Weight <= 0) { Out = A; return; }
 	FPoseContext B(Out); Sample(Over, B);
 	const FBoneContainer& Bones = Out.Pose.GetBoneContainer(); const FReferenceSkeleton& Ref = Bones.GetReferenceSkeleton();
 	const int32 Waist = Ref.FindBoneIndex(TEXT("spine_01"));
@@ -37,7 +39,6 @@ bool FDSAnimProxy::Evaluate(FPoseContext& Out)
 	}
 	const FAnimationPoseData DA(A), DB(B); FAnimationPoseData DO(Out);
 	FAnimationRuntime::BlendTwoPosesTogetherPerBone(DA, DB, W, DO);
-	return true;
 }
 
 const UAnimSequence* UDSAnim::Clip(const TCHAR* Name)
@@ -59,8 +60,14 @@ void UDSAnim::Act(const UAnimSequence* S, float Length, bool bUpperOnly, bool bH
 	if (!S || (bHoldEnd && Over.Seq)) return;
 	Over = { S, 0, Length > 0 ? float(S->GetPlayLength() / Length) : 1.f, FMath::Max(Over.Weight, 0.05f), false }; bUpper = bUpperOnly; bHoldEnd = bHold;
 }
+void UDSAnim::Strike(EDSStyle S, float Length, bool bBack) { Hit.Style = S; Hit.Phase = 0; Hit.bBack = bBack; HitLen = FMath::Max(0.1f, Length); Pause = 0; if (!bHoldEnd) Over = {}; }
 void UDSAnim::NativeUpdateAnimation(float Dt)
 {
+	if (Hit.Style != EDSStyle::None)
+	{
+		if (Pause > 0) Pause -= Dt; else if (HitLen > 0) Hit.Phase += Dt / HitLen; const bool bOut = HitLen < 0 || Hit.Phase > 0.86f; Hit.Weight = FMath::Clamp(Hit.Weight + Dt * (bOut ? -8.f : 14.f), 0.f, 1.f); Hit.Phase = FMath::Min(Hit.Phase, 1.f);
+		if (bHoldEnd || (bOut && Hit.Weight <= 0)) { Hit.Style = EDSStyle::None; Hit.Weight = 0; }
+	}
 	auto Step = [Dt](FDSClip& C) { if (!C.Seq) return; const double L = C.Seq->GetPlayLength(); C.Time += Dt * C.Rate; C.Time = C.bLoop ? FMath::Fmod(FMath::Max(C.Time, 0.0), FMath::Max(L, 0.01)) : FMath::Min(C.Time, L); };
 	Step(Base); Step(Old); Step(Over);
 	Base.Weight = FMath::Min(1.f, Base.Weight + Dt * 6);

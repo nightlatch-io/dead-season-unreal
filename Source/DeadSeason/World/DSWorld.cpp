@@ -24,6 +24,7 @@
 #include "World/DSGame.h"
 #include "World/DSGuide.h"
 #include "World/DSNet.h"
+#include "World/DSStrike.h"
 #include "Misc/Parse.h"
 #include "Misc/CommandLine.h"
 #include "World/DSUpdate.h"
@@ -169,7 +170,7 @@ void ADSWorld::Noise(const FVector& P, double R) { if (Net->Guest()) { if (R >= 
 void ADSWorld::Hurt(ADSPerson* Z, double A, const FVector& Dir, double K)
 {
 	if (!Z || Z->bGone || Z->Kind != EDSKind::Dead) return; if (Net->Guest()) { Z->Flinch(false); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false); Net->Hit(Z, A, Dir, K); return; }
-	Z->Hp -= A; const FVector2D D = Flat(Dir).GetSafeNormal(); Z->Knock = (Z->Knock + D * K * 1.1 / Z->Size).GetClampedToMaxSize(4); Z->bLeaving = false; Z->Flinch(K >= 3.5 && Z->Size < 1.2 && FMath::RandBool()); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false);
+	Z->Hp -= A; const FVector2D D = Flat(Dir).GetSafeNormal(); Z->Knock = (Z->Knock + D * K * 1.1 / Z->Size).GetClampedToMaxSize(4); Z->bLeaving = false; if (K >= 2.5 && Z->Size < 1.2) { Z->MeleeAt = -1; Z->Cooldown = FMath::Max(Z->Cooldown, 0.45); } Z->Flinch(K >= 3.5 && Z->Size < 1.2 && FMath::RandBool()); Spray(Z->Chest(), Dir, FLinearColor(0.16f, 0.006f, 0.004f), 5, false);
 	if (Z->Mind <= EDSMind::Investigate) { Z->Mind = EDSMind::Investigate; Z->Goal = Z->GetActorLocation() - FVector(D * 400, 0); Z->T = 0; }
 	if (Z->Hp <= 0) Kill(Z, Dir);
 }
@@ -200,15 +201,18 @@ FVector ADSWorld::Assist(const FVector& Dir, double Cone, double Range) const
 }
 void ADSWorld::Swing()
 {
-	const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const double Cost = Num(W, TEXT("stamina"), 8); if (Stamina < Cost * 0.5) { Player->Cooldown = 0.3; return; }
-	Stamina -= Cost; const double Rate = Num(W, TEXT("rate"), 1.5) * (M->Fatigue < 80 ? 1 : 0.75) * (0.85 + 0.05 * SkillOf(Player->Id, TEXT("melee"))); Player->Cooldown = 1 / Rate; Player->Swing(FMath::Min(0.65, 1.0 / Rate)); Player->MeleeAt = FMath::Min(0.2, 0.4 / Rate); Play(TEXT("swing")); Noise(Player->GetActorLocation(), Num(W, TEXT("noise"), 2) * 2);
+	const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const double Cost = Num(W, TEXT("stamina"), 8); if (Stamina < Cost) { Player->Cooldown = 0.3; return; }
+	Stamina -= Cost; const double Rate = Num(W, TEXT("rate"), 1.5) * (M->Fatigue < 80 ? 1 : 0.75) * (0.85 + 0.05 * SkillOf(Player->Id, TEXT("melee"))); Player->Cooldown = 1 / Rate; const EDSStyle St = Player->Style(); const double L = St == EDSStyle::None ? FMath::Min(0.65, 1.0 / Rate) : FMath::Min(double(FDSStrike::Longest(St)), 1.0 / Rate); Player->Swing(float(L)); Player->MeleeAt = L * Player->Contact(); SwungWith = Player->Weapon; WindT = 0.8; Player->SetActorRotation(FRotator(0, AimDir.Rotation().Yaw, 0));
+	for (const ADSPerson* Z : People) if (Z->Kind == EDSKind::Dead && !Z->bGone) if (const FVector To = Z->GetActorLocation() - Player->GetActorLocation(); To.Size2D() > 130 && To.Size2D() < (Num(W, TEXT("range"), 2) + 1.2) * 100 && (To.GetSafeNormal2D() | AimDir) > 0.8) { Player->Knock = Flat(To).GetSafeNormal() * 3.2; break; }          // step into it
+	 Play(TEXT("swing")); Noise(Player->GetActorLocation(), Num(W, TEXT("noise"), 2) * 2);
 }
 void ADSWorld::MeleeLands()
 {
-	const FJson W = Weapon(Player->Weapon); const double Sk = SkillOf(Player->Id, TEXT("melee")), Dmg = Num(W, TEXT("damage"), 10) * Affinity(Player->Id, W) * (1 + 0.08 * Sk), Range = Num(W, TEXT("range"), 1.8), Arc = Num(W, TEXT("arc"), 90); const FVector F = Player->GetActorForwardVector(); bool bHit = false;
-	for (ADSPerson* Z : TArray<ADSPerson*>(ObjectPtrDecay(People))) if (Z->Kind == EDSKind::Dead && !Z->bGone)
-	{ const FVector To = Z->GetActorLocation() - Player->GetActorLocation(); if (To.Size2D() / 100 > Range + 0.4 || FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(To.GetSafeNormal2D() | F, -1.0, 1.0))) > Arc / 2 || !Reach(Player, Z)) continue; Hurt(Z, Dmg * (FMath::FRand() > 0.1 ? 1 : 1.8), To, Num(W, TEXT("knockback"), 1)); bHit = true; }
-	if (bHit) { Play(TEXT("hit")); Shake = FMath::Max(Shake, 0.15); Rumble(0.35f, 0.1f); Wear(); } else Chop(Range, Arc, W);
+	if (SwungWith != Player->Weapon) return; const FJson W = Weapon(Player->Weapon); const double Sk = SkillOf(Player->Id, TEXT("melee")), Dmg = Num(W, TEXT("damage"), 10) * Affinity(Player->Id, W) * (1 + 0.08 * Sk), Range = Num(W, TEXT("range"), 1.8), Arc = Num(W, TEXT("arc"), 90); const FVector F = Player->GetActorForwardVector(); bool bHit = false;
+	TArray<ADSPerson*> Near = ObjectPtrDecay(People); const FVector Me0 = Player->GetActorLocation(); Near.Sort([&](const ADSPerson& X, const ADSPerson& Y) { return D2(X.GetActorLocation(), Me0) < D2(Y.GetActorLocation(), Me0); }); const FString Cl = Str(W, TEXT("class")); int32 Left = Cl == TEXT("blade") ? (Arc > 80 ? 2 : 1) : 3; double Dull = 1;
+	for (ADSPerson* Z : Near) if (Z->Kind == EDSKind::Dead && !Z->bGone && Left > 0)
+	{ const FVector To = Z->GetActorLocation() - Me0; const double Gap = To.Size2D() / 100 - 0.3 * Z->Size; if (Gap > Range + 0.1 || (Gap > 0.45 && FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(To.GetSafeNormal2D() | F, -1.0, 1.0))) > Arc / 2) || !Reach(Player, Z)) continue; --Left; Hurt(Z, Dmg * Dull * (FMath::FRand() > 0.1 ? 1 : 1.8), To, Num(W, TEXT("knockback"), 1)); bHit = true; Dull *= 0.7; }
+	if (bHit) { Player->Hitch(Cl == TEXT("heavy") ? 0.08f : 0.05f); Play(TEXT("hit")); Shake = FMath::Max(Shake, 0.15); Rumble(0.35f, 0.1f); Wear(); } else Chop(Range, Arc, W);
 }
 void ADSWorld::Chop(double Range, double Arc, const FJson& W)
 {
@@ -235,16 +239,16 @@ void ADSWorld::Shoot()
 {
 	const FJson W = Weapon(Player->Weapon); int32& Mag = Me()->Mags.FindOrAdd(Player->Weapon); if (Mag <= 0) { Player->Cooldown = 0.4; Play(TEXT("click")); StartReload(); return; }
 	--Mag; Player->Cooldown = 1 / Num(W, TEXT("rate"), 1); Player->Fire(); const double Af = Affinity(Player->Id, W), Sk = SkillOf(Player->Id, TEXT("shooting")), Spread = Num(W, TEXT("spread"), 2) / FMath::Max(0.5, Af) * (In.Down(EDS::Aim) ? 0.6 : 1) * (1 - 0.06 * Sk), Dmg = Num(W, TEXT("damage"), 30) * Af * (1 + 0.06 * Sk), Range = Num(W, TEXT("range"), 20) * 100;
-	const FVector A = Player->Hand(); const FString Model = Str(W, TEXT("model"));
+	Player->SetActorRotation(FRotator(0, AimDir.Rotation().Yaw, 0)); const FVector A = Player->Muzzle(), Body0 = Player->GetActorLocation(); const FString Model = Str(W, TEXT("model"));
 	for (int32 P = 0; P < int32(Num(W, TEXT("pellets"), 1)); ++P)
 	{
 		const FVector Dir = Player->GetActorForwardVector().RotateAngleAxis(Rnd(-Spread, Spread), FVector::UpVector); FVector End = A + Dir * Range; FHitResult Hit; FCollisionQueryParams Q(NAME_None, true, Player); bool bSolid = GetWorld()->LineTraceSingleByObjectType(Hit, Player->GetActorLocation() + FVector(0, 0, 120), End, FCollisionObjectQueryParams(ECC_WorldStatic), Q); if (bSolid) End = Hit.ImpactPoint;
 		TArray<TPair<double, ADSPerson*>> Line; const double Len = FVector::Dist2D(A, End); const FVector2D O = Flat(Player->GetActorLocation());
 		for (auto& Z : People) if (Z->Kind == EDSKind::Dead && !Z->bGone) { const FVector2D R = Flat(Z->GetActorLocation()) - O; const double Al = R | Flat(Dir); if (Al > 0 && Al < Len + 60 && FMath::Abs(FVector2D::CrossProduct(R, Flat(Dir))) < 42 * Z->Size) Line.Emplace(Al, Z.Get()); }
-		Line.Sort([](const auto& X, const auto& Y) { return X.Key < Y.Key; }); int32 Pierce = int32(Num(W, TEXT("pierce"), 1)); for (const auto& L : Line) { if (Pierce-- <= 0) break; Hurt(L.Value, Dmg, Dir, Num(W, TEXT("knockback"), 1)); if (Pierce <= 0) { End = A + Dir * L.Key; bSolid = false; } }
+		Line.Sort([](const auto& X, const auto& Y) { return X.Key < Y.Key; }); int32 Pierce = int32(Num(W, TEXT("pierce"), 1)); for (const auto& L : Line) { if (Pierce-- <= 0) break; Hurt(L.Value, Dmg, Dir, Num(W, TEXT("knockback"), 1)); if (Pierce <= 0) { End = Body0 + Dir * L.Key + FVector(0, 0, 120); bSolid = false; } }
 		if (bSolid) Spray(End, -Dir, FLinearColor(1, 0.6f, 0.2f), 3, true); Tracer(A, End);
 	}
-	Play(Model == TEXT("shotgun") ? TEXT("shotgun") : Model == TEXT("crossbow") ? TEXT("bow") : Model == TEXT("rifle") ? TEXT("rifle") : TEXT("gunshot")); if (Model != TEXT("crossbow")) { Spray(A + Player->GetActorForwardVector() * 25, Player->GetActorForwardVector(), FLinearColor(1, 0.7f, 0.25f), 6, true); Shake = FMath::Max(Shake, 0.25); Rumble(0.6f, 0.15f); } Noise(Player->GetActorLocation(), Num(W, TEXT("noise"), 25));
+	Play(Model == TEXT("shotgun") ? TEXT("shotgun") : Model == TEXT("crossbow") ? TEXT("bow") : Model == TEXT("rifle") ? TEXT("rifle") : TEXT("gunshot")); if (Model != TEXT("crossbow")) { Spray(A, Player->GetActorForwardVector(), FLinearColor(1, 0.7f, 0.25f), 6, true); Shake = FMath::Max(Shake, 0.25); Rumble(0.6f, 0.15f); } Noise(Player->GetActorLocation(), Num(W, TEXT("noise"), 25));
 }
 void ADSWorld::StartReload()
 {
@@ -253,7 +257,7 @@ void ADSWorld::StartReload()
 	ReloadT = ReloadLen = Num(W, TEXT("reload"), 2) * TraitOf(Player->Id, TEXT("reload_mult")); Player->Reload(ReloadT); Play(TEXT("reload"));
 }
 void ADSWorld::FinishReload() { const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const FString A = Str(W, TEXT("ammo")); if (A.IsEmpty()) return; int32& Mag = M->Mags.FindOrAdd(Player->Weapon); const int32 N = FMath::Min(int32(Num(W, TEXT("mag"), 1)) - Mag, M->Pack.FindRef(A)); if (N <= 0) return; Mag += N; if ((M->Pack[A] -= N) <= 0) M->Pack.Remove(A); }
-void ADSWorld::Cycle(int32 D) { FDSSurvivor* M = Me(); if (M->Weapons.Num() < 2) return; M->Equipped = (M->Equipped + D + M->Weapons.Num()) % M->Weapons.Num(); M->bGearSet = true; ReloadT = 0; Player->Hold(S().HeldWeapon(Player->Id)); Play(TEXT("ui_move")); }
+void ADSWorld::Cycle(int32 D) { FDSSurvivor* M = Me(); if (M->Weapons.Num() < 2 || Player->MeleeAt > 0) return; M->Equipped = (M->Equipped + D + M->Weapons.Num()) % M->Weapons.Num(); M->bGearSet = true; ReloadT = 0; Player->Hold(S().HeldWeapon(Player->Id)); Play(TEXT("ui_move")); }
 void ADSWorld::QuickUse()
 {
 	FDSSurvivor* M = Me(); if (!M->Quick.IsEmpty() && M->Pack.FindRef(M->Quick) > 0) { if (S().UseItem(Player->Id, M->Quick)) { Toast(TEXT("Used ") + ItemName(M->Quick)); Play(TEXT("use")); } return; }
@@ -315,18 +319,24 @@ void ADSWorld::Step(float Dt)
 		if (bOn || !Menus.Any()) for (ADSPerson* P : TArray<ADSPerson*>(ObjectPtrDecay(People))) { if (!IsValid(P)) continue; if (P->bGone) { P->DeadFor += Dt; P->Fall(); continue; } if (P->bRemote) Net->StepRemote(P, Dt); else if (P->Kind == EDSKind::Friend) StepFriend(P, Dt); else if (P->Kind == EDSKind::Dead) StepDead(P, Dt); }
 		if (!bGuest) for (int32 I = 0; I < People.Num(); ++I) for (int32 K = I + 1; K < People.Num(); ++K)       // nobody stands inside anybody
 		{ ADSPerson *A = People[I], *B = People[K]; if (A->bGone || B->bGone) continue; const FVector2D D = Flat(A->GetActorLocation() - B->GetActorLocation()); const double R = 32 * (A->Size + B->Size), L = D.Size(); if (L > R) continue; const FVector Pu((L > 1 ? D / L : FVector2D(1, 0)) * (R - L) * 0.3, 0); if (A != Player && !A->bRemote && Area->Grid.Open(A->GetActorLocation() + Pu)) A->SetActorLocation(A->GetActorLocation() + Pu); if (B != Player && !B->bRemote && Area->Grid.Open(B->GetActorLocation() - Pu)) B->SetActorLocation(B->GetActorLocation() - Pu); }
-		for (int32 I = People.Num() - 1; I >= 0; --I) if (ADSPerson* P = People[I]; P != Player && Player && (P->bLeft || (P->bGone && P->DeadFor > 14) || (P->bLeaving && D2(P->GetActorLocation(), Player->GetActorLocation()) > 38))) { P->Destroy(); People.RemoveAt(I); }
+		for (int32 I = People.Num() - 1; I >= 0; --I) if (ADSPerson* P = People[I]; P != Player && Player && (P->bLeft || (P->bGone && P->DeadFor > 1 && BodyDue(P)) || (P->bLeaving && D2(P->GetActorLocation(), Player->GetActorLocation()) > 38))) { P->Destroy(); People.RemoveAt(I); }
 	}
 	if (Guide) { Guide->Tick(Dt); if (Guide->bOver) Guide.Reset(); }
 	StepSound(Dt); StepVoice(); StepBits(Dt); StepCamera(Dt); StepSky(Dt, false); if (Area) Area->Tick2(Dt, Camera->GetActorLocation(), Player ? Player->GetActorLocation() : FVector(0, 0, -5000), float(S().Daylight()));
+}
+/** The dead stay where they fell. Old ones go when nobody is looking, sooner when there are many. */
+bool ADSWorld::BodyDue(const ADSPerson* P) const
+{
+	int32 Older = 0, All = 0; for (const auto& X : People) if (X->bGone && X != Player) { ++All; Older += X->DeadFor > P->DeadFor; } if (P->DeadFor < 150 && !(All > 36 && Older < All - 36)) return false;
+	return !P->Body->WasRecentlyRendered(0.5f) || P->DeadFor > 900;
 }
 void ADSWorld::StepPlayer(float Dt)
 {
 	FDSSurvivor* M = Me(); const FJson W = Weapon(Player->Weapon); const bool bGun = Has(W, TEXT("ammo")); Player->Cooldown -= Dt; SafeT -= Dt; if (ReloadT > 0 && (ReloadT -= Dt) <= 0) FinishReload(); if (Player->MeleeAt > 0 && (Player->MeleeAt -= Dt) <= 0) MeleeLands();
 	const FRotator View(0, Yaw, 0); FVector Dir = View.RotateVector(FVector(In.Move.Y, In.Move.X, 0)); const double Push = FMath::Min(1.0, In.Move.Size()); Dir = Dir.GetSafeNormal2D();
-	double Sp = WalkSpeed * Num(Player->Data, TEXT("speed"), 1) * Num(S().Season(), TEXT("move_mult"), 1) * (M->Fatigue > 80 ? 0.82 : 1) * (M->Warmth < 20 ? 0.85 : 1) * (M->Hp < S().MaxHp(Player->Id) * 0.25 ? 0.85 : 1); const bool bAim = In.Down(EDS::Aim) && bGun;
+	double Sp = WalkSpeed * Num(Player->Data, TEXT("speed"), 1) * Num(S().Season(), TEXT("move_mult"), 1) * (M->Fatigue > 80 ? 0.82 : 1) * (M->Warmth < 20 ? 0.85 : 1) * (M->Hp < S().MaxHp(Player->Id) * 0.25 ? 0.85 : 1); const bool bAim = In.Down(EDS::Aim) && bGun; if (Player->MeleeAt > 0) Sp *= 0.45;
 	if (In.Hit(EDS::Sprint)) bRun = !bRun; StillT = Push < 0.2 ? StillT + Dt : 0; if (StillT > 0.6 || Stamina <= 5) bRun = false; const double MaxSt = Num(Player->Data, TEXT("stamina"), 100);
-	if ((bRun || In.Down(EDS::SprintHold)) && Push > 0.2 && Stamina > 5 && !bAim) { Sp *= 1.6; Stamina -= Dt * 14 * TraitOf(Player->Id, TEXT("sprint_cost_mult")); } else Stamina = FMath::Min(MaxSt, Stamina + Dt * (M->Fatigue < 80 ? 18 : 8)); if (bAim) Sp *= 0.55;
+	if ((bRun || In.Down(EDS::SprintHold)) && Push > 0.2 && Stamina > 5 && !bAim) { Sp *= 1.6; Stamina -= Dt * 14 * TraitOf(Player->Id, TEXT("sprint_cost_mult")); } else if ((WindT -= Dt) <= 0) Stamina = FMath::Min(MaxSt, Stamina + Dt * (M->Fatigue < 80 ? 18 : 8)); if (bAim) Sp *= 0.55;
 	if (SearchT >= 0)
 	{
 		const FDSSpot* P = Area->Spots.IsValidIndex(SearchSpot) ? &Area->Spots[SearchSpot] : nullptr;
@@ -334,7 +344,7 @@ void ADSWorld::StepPlayer(float Dt)
 		else { Sp = 0; if (bHoldSearch && (SearchFx -= Dt) <= 0) { SearchFx = 0.4; Spray(P->Pos + FVector(Rnd(-80, 80), Rnd(-80, 80), 50), FVector::UpVector, FLinearColor(1, 0.45f, 0.1f), 4, true); } if ((SearchT += Dt) >= SearchLen) { FinishSearch(); if (Menus.Any()) return; } }
 	}
 	if (DodgeT > 0) { DodgeT -= Dt; Player->Move(Flat(DodgeDir), 10, Dt, Area); }
-	else { Player->Move(Flat(Dir), Push < 0.2 ? 0 : Sp * FMath::Max(Push, 0.45), Dt, Area); if (In.Hit(EDS::Dodge) && Stamina >= 20) { Stamina -= 20; DodgeT = 0.22; SafeT = 0.3; DodgeDir = Push > 0.1 ? Dir : Player->GetActorForwardVector(); Player->Dash(); Play(TEXT("swing"), nullptr, 0.6f); CancelSearch(); } }
+	else { Player->Move(Flat(Dir), Push < 0.2 ? 0 : Sp * FMath::Max(Push, 0.45), Dt, Area); if (In.Hit(EDS::Dodge) && Stamina >= 20) { Stamina -= 20; DodgeT = 0.22; SafeT = 0.3; DodgeDir = Push > 0.1 ? Dir : Player->GetActorForwardVector(); Player->StopSwing(); Player->Dash(); Play(TEXT("swing"), nullptr, 0.6f); CancelSearch(); } }
 	if (In.Aim.Size() > 0.3) AimDir = View.RotateVector(FVector(In.Aim.Y, In.Aim.X, 0)).GetSafeNormal2D();
 	else if (!In.bPad && !In.bScripted) { APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector O, D; if (PC && PC->DeprojectScreenPositionToWorld(In.Mouse.X, In.Mouse.Y, O, D) && D.Z < -0.01) { const FVector G = O + D * ((110 - O.Z) / D.Z) - Player->GetActorLocation(); if (G.Size2D() > 30) AimDir = G.GetSafeNormal2D(); } }
 	else if (Push > 0.2) AimDir = Dir;
@@ -343,7 +353,7 @@ void ADSWorld::StepPlayer(float Dt)
 	if (In.Down(EDS::Attack) && Player->Cooldown <= 0 && ReloadT <= 0 && SearchT < 0 && DodgeT <= 0) { if (bGun) Shoot(); else Swing(); }
 	if (In.Hit(EDS::Reload)) StartReload(); if (In.Hit(EDS::Next)) Cycle(1); if (In.Hit(EDS::Prev)) Cycle(-1); if (In.Hit(EDS::Torch)) { Player->bLight = !Player->bLight; Player->Torch->SetVisibility(Player->bLight); Play(TEXT("click")); } if (In.Hit(EDS::Quick)) QuickUse();
 	if (In.Hit(EDS::ZoomIn)) Dist = FMath::Clamp(Dist - 3, 9.0, 33.0); if (In.Hit(EDS::ZoomOut)) Dist = FMath::Clamp(Dist + 3, 9.0, 33.0);
-	NearSpot = -1; double Bd = 1e9; for (int32 I = 0; I < Area->Spots.Num(); ++I) { const FDSSpot& P = Area->Spots[I]; const double D = FVector::Dist2D(P.Pos, Player->GetActorLocation()); if (const double Rank = D + (P.Id.StartsWith(TEXT("drop_")) ? 1000 : 0); D < P.Radius && Rank < Bd && !(P.bUsed && P.Type == TEXT("container"))) { Bd = Rank; NearSpot = I; }          // a dropped bag never hides something that matters }
+	NearSpot = -1; double Bd = 1e9; for (int32 I = 0; I < Area->Spots.Num(); ++I) { const FDSSpot& P = Area->Spots[I]; const double D = FVector::Dist2D(P.Pos, Player->GetActorLocation()); if (const double Rank = D + (P.Id.StartsWith(TEXT("drop_")) ? 1000 : 0); D < P.Radius && Rank < Bd && !(P.bUsed && P.Type == TEXT("container"))) { Bd = Rank; NearSpot = I; } }
 	if (In.Hit(EDS::Interact)) { if (SearchT >= 0) CancelSearch(); else if (NearSpot >= 0) { Use(NearSpot); if (Menus.Any()) { In.SwallowAll(); return; } if (!Player) return; } }
 	if (Player->Vel.Size() > 0.5 && (StepT -= Dt * Player->Vel.Size()) <= 0) { StepT = 1.6; Play(TEXT("step"), nullptr, 0.5f); Noise(Player->GetActorLocation(), Sp > 5.5 ? 5 : 2); }
 	Player->Lantern->SetIntensity(float((1 - S().Daylight()) * 5)); Player->Animate(Dt, bAim || (bGun && Player->Cooldown > -1.5 && In.Down(EDS::Attack)));

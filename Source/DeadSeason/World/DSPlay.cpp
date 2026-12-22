@@ -3,6 +3,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "GameFramework/WorldSettings.h"
 #include "UnrealClient.h"
 #include "World/DSGame.h"
 #include "World/DSGuide.h"
@@ -48,13 +49,14 @@ void FDSPlay::Next(ADSWorld& W)
 	{
 		static int32 Tries = 0; const FDSMenu* M = W.Menus.Top(); const FString Got = M && M->Rows.IsValidIndex(M->Index) ? M->Rows[M->Index].Text : FString(); if (Got.Contains(Rest)) { Tries = 0; Say(TEXT("ok   ") + Ln); } else if (!M || ++Tries > 80) { Tries = 0; ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: no row %s"), At, *Rest); } else { --At; Keys.Add(KeyOf(TEXT("down"))); Left = 0.06; Lines.Insert(TEXT("wait 0.08"), At); }
 	}
+	else if (C == TEXT("slow")) W.GetWorldSettings()->SetTimeDilation(float(N(1))); else if (C == TEXT("close")) W.Menus.CloseAll(); else if (C == TEXT("zoom")) W.Dist = N(1);
 	else if (C == TEXT("tree")) { double Best = 1e18; FVector At0 = FVector::ZeroVector; for (const FDSTree& T : W.Area->Trees) if (const double D = FVector::DistSquared2D(T.Pos, W.Player->GetActorLocation()); T.Fall < 0 && D < Best) { Best = D; At0 = T.Pos; } const FVector P = W.Area->Grid.Nearest(At0 + FVector(0, 120, 0)); W.Player->SetActorLocation(P); const FVector2D F = DSData::ToData(At0) - DSData::ToData(P); Lines.Insert({ FString::Printf(TEXT("chopat %.2f %.2f"), F.X, F.Y) }, At); }
 	else if (C == TEXT("chopat")) { Aim = FVector2D(N(1), N(2)).GetSafeNormal(); Keys = { KeyOf(TEXT("aim")), KeyOf(TEXT("attack")) }; Left = 9; }
 	else if (C == TEXT("spot")) { const FDSSpot* P = W.Area->Spots.FindByPredicate([&](const FDSSpot& X) { return X.Type == A[1] || X.Id == A[1]; }); if (P) W.Player->SetActorLocation(W.Area->Grid.Nearest(P->Pos)); else { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("no spot %s"), *A[1]); } }
 	else if (C == TEXT("near")) { for (int32 I = 0; I < int32(N(2)); ++I) if (!W.Spawn(A[1], W.Player->GetActorLocation() + FVector(FMath::Cos(I * 1.3), FMath::Sin(I * 1.3), 0) * N(3) * 100)) { ++Bad; UE_LOG(LogDSPlay, Error, TEXT("FAIL line %d: can't spawn %s"), At, *A[1]); break; } }
 	else if (C == TEXT("weapon")) { FDSSurvivor* M = S.Roster.Find(S.Player); M->Weapons.AddUnique(A[1]); M->Equipped = M->Weapons.Find(A[1]); M->bGearSet = true; W.Player->Hold(S.HeldWeapon(S.Player)); } else if (C == TEXT("give")) S.Roster.Find(S.Player)->Pack.FindOrAdd(A[1]) += int32(N(2)); else if (C == TEXT("store")) S.Add(A[1], int32(N(2)));
 	else if (C == TEXT("level")) { FDSBuilding& B = S.Buildings.FindOrAdd(A[1]); B.Level = B.Target = int32(N(2)); S.RestoreWall(); W.LoadArea(TEXT("homestead")); } else if (C == TEXT("raid")) { W.bRaid = false; S.bRaidFought = false; W.StartRaid(); } else if (C == TEXT("god")) W.bGod = true; else if (C == TEXT("mortal")) W.bGod = false; else if (C == TEXT("save")) { if (!W.Game->Save(A[1])) ++Bad; } else if (C == TEXT("hurt")) W.HurtPerson(W.Player, N(1), W.Player->GetActorLocation() + FVector(100, 0, 0));
-	else if (C == TEXT("shot")) { FScreenshotRequest::RequestScreenshot(Out / A[1] + TEXT(".png"), true, false); Left = 0.25; } else if (C == TEXT("perf0")) { Frames = Time = Worst = 0; }
+	else if (C == TEXT("shot")) { FScreenshotRequest::RequestScreenshot(Out / A[1] + TEXT(".png"), true, false); Left = 0.25 * W.GetWorldSettings()->GetEffectiveTimeDilation(); } else if (C == TEXT("perf0")) { Frames = Time = Worst = 0; }
 	else if (C == TEXT("perf")) Say(FString::Printf(TEXT("PERF %s %.1f fps avg, worst frame %.0f ms"), *Rest, Frames / FMath::Max(0.001, Time), Worst * 1000));
 	else if (C == TEXT("guide")) W.StartGuide(); else if (C == TEXT("host")) { if (!W.Net->Host()) ++Bad; } else if (C == TEXT("join")) W.Net->Join(A[1]);
 	else if (C == TEXT("until"))       // until <seconds> players|players_is|area|count|wood_below|builds|alive|kills|looted <value>: waits for something the other player does

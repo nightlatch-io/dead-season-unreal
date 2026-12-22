@@ -9,6 +9,8 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "World/DSAnim.h"
+#include "World/DSStrike.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "World/DSArea.h"
 
 ADSPerson::ADSPerson()
@@ -45,11 +47,22 @@ void ADSPerson::Hold(const FString& W)
 	Weapon = W; const FJson D = DSData::Weapon(W); const FString M = DSData::Str(D, TEXT("model"), TEXT("none")); bGun = DSData::Has(D, TEXT("ammo")); bLongGun = bGun && M != TEXT("revolver");
 	static const TMap<FString, FString> Looks = { {TEXT("knife"), TEXT("fish_knife")}, {TEXT("machete"), TEXT("machete")}, {TEXT("bat"), TEXT("baseball_bat")}, {TEXT("pipe"), TEXT("crowbar_01")}, {TEXT("axe"), TEXT("wooden_axe_03")}, {TEXT("pitchfork"), TEXT("rusted_spade_01")}, {TEXT("revolver"), TEXT("service_pistol")}, {TEXT("rifle"), TEXT("bolt_action_rifle_7_62")}, {TEXT("shotgun"), TEXT("bolt_action_rifle_7_62")}, {TEXT("crossbow"), TEXT("bolt_action_rifle_7_62")} };
 	const FString* N = Looks.Find(M); UStaticMesh* S = N ? ADSArea::MeshOf(TEXT("Props/") + *N) : nullptr; Item->SetStaticMesh(S); if (!S) return;
-	// lay the longest side of the model along the grip, whichever way it was made
-	const FBox B = S->GetBoundingBox(); const FVector Z = B.GetSize(); const int32 Long = Z.X > Z.Y ? (Z.X > Z.Z ? 0 : 2) : (Z.Y > Z.Z ? 1 : 2); FVector A = FVector::ZeroVector; A[Long] = 1;
-	const FVector Along = bGun ? FVector(0, 1, 0) : FVector(0, 0, -1); const FQuat Q = FQuat::FindBetweenNormals(A, Along); FVector Grip = B.GetCenter(); Grip[Long] = bGun ? FMath::Lerp(B.Min[Long], B.Max[Long], bLongGun ? 0.3 : 0.35) : B.Min[Long] + Z[Long] * 0.2;
-	Item->SetRelativeLocationAndRotation(FVector(-9, 3, 0) - Q.RotateVector(Grip), Q);
+	// lay the longest side of the model along the grip, handle end in the palm, and turn the edge (or a gun's sights) the right way
+	const FBox B = S->GetBoundingBox(); const FVector Z = B.GetSize(); int32 Long = 0, Mid = 1; if (Z.Y > Z[Long]) { Long = 1; Mid = 0; } if (Z.Z > Z[Long]) { Mid = Long; Long = 2; } else if (Z.Z > Z[Mid]) Mid = 2;
+	const USkeletalMesh* Sk = Body->GetSkeletalMeshAsset(); const FDSGrip G = Sk ? DSGripOf(Sk->GetRefSkeleton(), false) : FDSGrip(); if (!G.bOk) return; const bool bFlip = M == TEXT("pitchfork"); FVector A = FVector::ZeroVector, E = FVector::ZeroVector; A[Long] = bFlip ? -1 : 1; E[Mid] = B.GetCenter()[Mid] < 0 ? -1 : 1; if (bGun) { E = FVector::ZeroVector; E[Mid] = 1; }
+	const FVector Along = G.Local(bGun ? G.Fingers : G.Along), Edge = G.Local(bGun ? G.Along : G.Fingers); const FQuat Q = FRotationMatrix::MakeFromXZ(Along, Edge).ToQuat() * FRotationMatrix::MakeFromXZ(A, E).ToQuat().Inverse();
+	const double Sc = M == TEXT("axe") ? 1.3 : 1, At = bGun ? (bLongGun ? 0.3 : 0.2) : Style() == EDSStyle::Thrust ? 0.3 : Style() == EDSStyle::OneHand ? 0.12 : 0.2; FVector Grip = B.GetCenter(); Grip[Long] = bFlip ? FMath::Lerp(B.Max[Long], B.Min[Long], At) : FMath::Lerp(B.Min[Long], B.Max[Long], At); if (bGun) Grip[Mid] = FMath::Lerp(B.Min[Mid], B.Max[Mid], 0.35);
+	Barrel = B.GetCenter(); Barrel[Long] = bFlip ? B.Min[Long] : B.Max[Long]; Item->SetRelativeScale3D(FVector(Sc)); Item->SetRelativeLocationAndRotation(G.Local(G.Palm) - Q.RotateVector(Grip * Sc), Q);
 }
+EDSStyle ADSPerson::Style() const
+{
+	const FString N = DSData::Str(DSData::Weapon(Weapon), TEXT("style")), M = DSData::Str(DSData::Weapon(Weapon), TEXT("model")); if (Kind == EDSKind::Dead || M.IsEmpty() || M == TEXT("none") || DSData::Has(DSData::Weapon(Weapon), TEXT("ammo"))) return EDSStyle::None;
+	return N == TEXT("two_hand") || M == TEXT("bat") ? EDSStyle::Bat : N == TEXT("overhead") || M == TEXT("axe") ? EDSStyle::Overhead : N == TEXT("thrust") || M == TEXT("pitchfork") ? EDSStyle::Thrust : EDSStyle::OneHand;
+}
+float ADSPerson::Contact() const { return Style() == EDSStyle::None ? 0.4f : FDSStrike::Contact(Style()); }
+void ADSPerson::Hitch(float Secs) { if (auto* A = Anim()) A->Hitch(Secs); }
+void ADSPerson::StopSwing() { MeleeAt = -1; if (auto* A = Anim()) A->Drop(); }
+FVector ADSPerson::Muzzle() const { return Item->GetStaticMesh() ? Item->GetComponentTransform().TransformPosition(Barrel) : Hand(); }
 FVector ADSPerson::Hand() const { return GetActorLocation() + GetActorForwardVector() * 60 + FVector(0, 0, 138 * Size); }
 void ADSPerson::Move(const FVector2D& Dir, double Speed, float Dt, ADSArea* Area)
 {
@@ -67,18 +80,22 @@ void ADSPerson::Move(const FVector2D& Dir, double Speed, float Dt, ADSArea* Area
 void ADSPerson::Face(const FVector& D, float Dt, double Rate) { if (!D.IsNearlyZero(0.01)) SetActorRotation(FRotator(0, FMath::RInterpTo(GetActorRotation(), FRotator(0, D.Rotation().Yaw, 0), Dt, Rate).Yaw, 0)); }
 void ADSPerson::Animate(float Dt, bool bAiming)
 {
-	if (Flash > 0) { Flash = FMath::Max(0.f, Flash - Dt * 6); for (auto& S : Skins) S->SetScalarParameterValue(TEXT("Flash"), Flash); }
-	UDSAnim* A = Anim(); if (!A || bGone) return;
+	if (Flash > 0) { Flash = FMath::Max(0.f, Flash - Dt * 1.6f); for (auto& S : Skins) S->SetScalarParameterValue(TEXT("Flash"), Flash); }
+	UDSAnim* A = Anim(); if (!A || bGone) return; A->Hit.bArmed = Kind != EDSKind::Dead && Item->GetStaticMesh() != nullptr; A->Hit.bGun = bGun;
 	const double V = Vel.Size(); const bool bReady = bGun && Kind != EDSKind::Dead && bAiming; const TCHAR* Set = bLongGun ? TEXT("Rifle") : TEXT("Pistol");
 	if (V < 0.15) { A->Loop(UDSAnim::Clip(bReady ? *FString::Printf(TEXT("MF_%s_Idle_ADS"), Set) : TEXT("MM_Idle")), Kind == EDSKind::Dead ? 0.6f : 1.f); return; }
 	const double Rel = FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X)) - GetActorRotation().Yaw); const TCHAR* Way = FMath::Abs(Rel) < 55 ? TEXT("Fwd") : FMath::Abs(Rel) > 125 ? TEXT("Bwd") : Rel > 0 ? TEXT("Right") : TEXT("Left");
 	const bool bWalk = V < 2.4 && !bReady; A->Loop(UDSAnim::Clip(*(bReady ? FString::Printf(TEXT("MF_%s_Jog_%s"), Set, Way) : FString::Printf(TEXT("MF_Unarmed_%s_%s"), bWalk ? TEXT("Walk") : TEXT("Jog"), Way))), float(FMath::Clamp(V / Size / (bWalk ? 1.9 : 4.6), 0.45, 1.6)));
 }
-void ADSPerson::Swing(float L) { ++Acts; ActKind = 1; const TCHAR* S[] = { TEXT("MM_Attack_01"), TEXT("MM_Attack_02"), TEXT("MM_Attack_03") }; if (auto* A = Anim()) A->Act(UDSAnim::Clip(S[FMath::RandRange(0, 2)]), L, true); }
+void ADSPerson::Swing(float L)
+{
+	++Acts; ActKind = 1; auto* A = Anim(); if (!A) return; const double Now = GetWorld()->GetTimeSeconds(); bBackhand = Now - SwungAt < L + 0.35 && !bBackhand && Style() != EDSStyle::Overhead && Style() != EDSStyle::Thrust; SwungAt = Now; if (const EDSStyle St = Style(); St != EDSStyle::None) { A->Strike(St, L, bBackhand); return; }
+	const TCHAR* S[] = { TEXT("MM_Attack_01"), TEXT("MM_Attack_02"), TEXT("MM_Attack_03") }; A->Act(UDSAnim::Clip(S[FMath::RandRange(0, 2)]), L, true);
+}
 void ADSPerson::Fire() { ++Acts; ActKind = 2; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Fire") : TEXT("MM_Pistol_Fire")), 0.3f, true); }
 void ADSPerson::Reload(float L) { ++Acts; ActKind = 3; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bLongGun ? TEXT("MM_Rifle_Reload") : TEXT("MM_Pistol_Reload")), L, true); }
 void ADSPerson::Dash() { ++Acts; ActKind = 4; if (auto* A = Anim()) A->Act(UDSAnim::Clip(TEXT("MM_Dash")), 0.45f, false); }
-void ADSPerson::Flinch(bool bHard) { Flash = 0.4f; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
+void ADSPerson::Flinch(bool bHard) { Flash = 0.12f; if (auto* A = Anim()) A->Act(UDSAnim::Clip(bHard ? TEXT("MM_HitReact_Front_Hvy_01") : FMath::RandBool() ? TEXT("MM_HitReact_Front_Med_01") : TEXT("MM_HitReact_Front_Lgt_01")), 0, !bHard); }
 void ADSPerson::Die(const FVector& D)
 {
 	if (bGone) return;
@@ -87,13 +104,14 @@ void ADSPerson::Die(const FVector& D)
 	FallDir = D.GetSafeNormal2D();
 	if (Lantern) Lantern->SetVisibility(false); if (Torch) Torch->SetVisibility(false);
 }
-void ADSPerson::Fall()          // the clips stop half way down; physics does the rest
+void ADSPerson::Fall()          // the clips stop half way down; physics lays the body on the ground, and there it stays
 {
 	if (!bLimp && DeadFor > 0.22 && Body->GetPhysicsAsset())
 	{
 		bLimp = true; Body->SetCollisionObjectType(ECC_PhysicsBody); Body->SetCollisionResponseToAllChannels(ECR_Ignore); Body->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block); Body->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
-		Body->SetAllBodiesSimulatePhysics(true); Body->SetSimulatePhysics(true); Body->SetAllPhysicsLinearVelocity(FallDir * 170); Body->SetLinearDamping(0.4f); Body->SetAngularDamping(2.f); Body->WakeAllRigidBodies();
+		Body->SetAllBodiesSimulatePhysics(true); Body->SetSimulatePhysics(true); Body->SetAllPhysicsLinearVelocity(FallDir * FMath::Clamp(Knock.Size() * 55, 60.0, 260.0)); Body->SetLinearDamping(0.5f); Body->SetAngularDamping(3.f);
+		for (FBodyInstance* I : Body->Bodies) if (I) { I->SetMaxDepenetrationVelocity(150); I->SetUseCCD(true); } Body->WakeAllRigidBodies();
 	}
-	if (bLimp && DeadFor > 11) Body->SetCollisionResponseToAllChannels(ECR_Ignore);       // sinks away
+	if (bLimp && !bRested && DeadFor > 4) { bRested = true; Body->PutAllRigidBodiesToSleep(); }
 }
 void ADSPerson::Freeze(bool b) { Body->bPauseAnims = b; }

@@ -35,13 +35,14 @@ public:
 	TSharedPtr<class FDSGuide> Guide; void StartGuide(); void Say(const FString& T, bool bCut = false);      // reads recorded lines aloud, silent for the rest
 	FVector AimDir = FVector::ForwardVector; bool bGod = false;
 private:
+	friend class FDSPlay; FString SwungWith; double WindT = 0;
 	friend class FDSNet; FString LootId; bool Asleep() const { return Menus.Any(); }
 	TSharedPtr<class FDSPlay> Script; TArray<FDSNoise> Noises; TArray<FDSBit> Bits; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BitParts; UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BitMats;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun; UPROPERTY() TObjectPtr<USkyLightComponent> Sky; UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog; UPROPERTY() TObjectPtr<UPostProcessComponent> Post; TSharedPtr<class SWidget> Screen; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Weather;
 	double RaidT = 0, GuardT = 0, SpawnT = 9, NeedsT = 0, FlowT = 0, DodgeT = 0, SafeT = 0, StillT = 0, StepT = 0, Dist = 18, Shake = 0, DeadT = 0, Pressure = 1, SkyT = 0, SearchFx = 0; bool bRun = false, bFlowOk = false; FVector DodgeDir, CamAt = FVector::ZeroVector, LeaveTo; TMap<FString, double> NestT; int32 SearchSpot = -1, Drops = 0; FString PendingArea; FDelegateHandle H[9];
 	UPROPERTY() TMap<FString, TObjectPtr<UAudioComponent>> Beds; void StepSound(float Dt);
 	UPROPERTY() TObjectPtr<UAudioComponent> Voice; TArray<FString> VoiceQ; void StepVoice();
-	void StepPlayer(float Dt); void StepNeeds(float Dt); void StepFriend(ADSPerson* P, float Dt); void StepDead(ADSPerson* Z, float Dt); void StepWorld(float Dt); void StepCamera(float Dt); void StepSky(float Dt, bool bNow); void StepBits(float Dt);
+	void StepPlayer(float Dt); void StepNeeds(float Dt); bool BodyDue(const ADSPerson* P) const; void StepFriend(ADSPerson* P, float Dt); void StepDead(ADSPerson* Z, float Dt); void StepWorld(float Dt); void StepCamera(float Dt); void StepSky(float Dt, bool bNow); void StepBits(float Dt);
 	void Swing(); void Shoot(); void MeleeLands(); void StartReload(); void FinishReload(); void Cycle(int32 D); void Wear(); void QuickUse(); void CancelSearch(); void FinishSearch(); void Chop(double Range, double Arc, const FJson& W); FVector Assist(const FVector& Dir, double Cone, double Range) const;
 	bool Route(const ADSPerson* Z, const FVector& To, FVector& Out) const; FVector RaidGoal(const ADSPerson* Z) const; bool WalkTo(ADSPerson* P, const FVector& To, double Speed, float Dt); void TryWall(ADSPerson* Z); bool Reach(const ADSPerson* A, const ADSPerson* B) const; void Kill(ADSPerson* Z, const FVector& Dir); void Blast(const FVector& P, double R, double Dmg);
 	void Spray(const FVector& P, const FVector& Dir, FLinearColor C, int32 N, bool bGlow); void Tracer(const FVector& A, const FVector& B); void Rumble(float Power, float Secs); FVector Offscreen(double A, double B) const; void ClearPeople(); void Hook(); void Unhook(); void GiveOrDrop(const FDSItems& Items, const FVector& At); void AutoDeposit(); void SetGate(bool bInstant); FDSSurvivor* Me() const;

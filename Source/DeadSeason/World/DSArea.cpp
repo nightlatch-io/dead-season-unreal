@@ -1,4 +1,5 @@
 #include "World/DSArea.h"
+#include "Components/BoxComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -44,7 +45,7 @@ UStaticMeshComponent* ADSArea::Add(UStaticMesh* M, const FTransform& T, UMateria
 {
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); if (Mat) C->SetMaterial(0, Mat);
 	C->SetupAttachment(RootComponent); C->SetRelativeTransform(T);
-	C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision); C->SetCollisionObjectType(ECC_WorldStatic); C->SetCollisionResponseToAllChannels(bSolid ? ECR_Block : ECR_Ignore);
+	C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); C->SetCollisionObjectType(ECC_WorldStatic); C->SetCollisionResponseToAllChannels(bSolid ? ECR_Block : ECR_Ignore);
 	C->RegisterComponent();
 	if (!Group.IsEmpty()) Groups.FindOrAdd(Group).Add(C);
 	if (Units.IsValidIndex(Unit)) { Units[Unit].Parts.Add(C); Units[Unit].Box += C->Bounds.GetBox(); }
@@ -93,7 +94,7 @@ void ADSArea::House(const FFrame& F, double W, double D, double H, const TCHAR* 
 	const double T = 0.22, Door = 2.2, Wall = FMath::Min(H, 3.2); const FLinearColor Trim(0.55, 0.5, 0.45), Glass(0.012, 0.016, 0.02);
 	const FBox Room(FVector(-D / 2, -W / 2, -1) * 100, FVector(D / 2, W / 2, 6) * 100); const FTransform Frame(FRotator(0, F.Yaw, 0), F.O);
 	auto Unit2 = [&](bool bRoof) { NewUnit(bRoof); Units[Unit].Room = Room; Units[Unit].RoomFrame = Frame; };
-	Unit = -1; Box(F, { W, D, 0.12 }, { 0, 0, 0.02 }, TEXT("old_wood_floor"), White, false);
+	Unit = -1; Box(F, { W, D, 0.12 }, { 0, 0, -0.045 }, TEXT("old_wood_floor"), White, false);
 	auto Window = [&](double X, double Z, bool bSide)
 	{
 		const double O = 0.14; const FVector Z1 = bSide ? FVector(T + O, 1.5, 1.35) : FVector(1.5, T + O, 1.35), Z2 = bSide ? FVector(T + O + 0.02, 1.2, 1.05) : FVector(1.2, T + O + 0.02, 1.05), At(X, Z, 1.75);
@@ -217,7 +218,7 @@ void ADSArea::RefreshWall(bool bForce)
 			FVector2D P, D; W.At(A + (K + 0.5) * (B - A) / N, P, D); const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); const bool bMid = bDown && K > N * 0.2 && K < N * 0.8;
 			const double H = bMid ? Q.FRandRange(0.2, 0.7) : Q.FRandRange(3.3, 3.9) * (Q.FRand() < Dmg * 0.55 ? Q.FRandRange(0.4, 0.75) : 1);
 			UStaticMeshComponent* C = Box({ ToWorld(P), -Yaw }, { 0.4, 0.34, H }, { 0, 0, H / 2 }, L > 2 && K % 4 == 0 ? TEXT("rusty_metal_sheet") : TEXT("bark_brown_02"), FLinearColor(1, 1, 1) * Q.FRandRange(0.75, 1.15), false, FRotator(Q.FRandRange(-2, 2) - Dmg * Q.FRandRange(0, 9), Q.FRandRange(0, 90), Q.FRandRange(-1.5, 1.5)), TEXT("Cylinder"));
-			if (!bMid) { C->SetCollisionEnabled(ECollisionEnabled::QueryOnly); C->SetCollisionResponseToAllChannels(ECR_Block); Solid(ToWorld(P), FVector2D(28, 30), -Yaw); }
+			if (!bMid) { C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); C->SetCollisionResponseToAllChannels(ECR_Block); Solid(ToWorld(P), FVector2D(28, 30), -Yaw); }
 			if (L > 1 && K % 6 == 3 && !bMid) { const FVector2D In = -W.Outward(I) * 0.9; Box({ ToWorld(P + In), -Yaw }, { 0.16, 2.6, 0.16 }, { 0, 0, 1.2 }, TEXT("rough_wood"), White, false, FRotator(W.Outward(I).Dot(FVector2D(-D.Y, D.X)) > 0 ? -55 : 55, 0, 0)); }
 		}
 		if (!bDown) for (double S0 = A; S0 < B - 0.1; S0 += 3) { FVector2D P, D; const double E = FMath::Min(B, S0 + 3); W.At((S0 + E) / 2, P, D); for (const double H : { 1.1, 2.7 }) Box({ ToWorld(P), -FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) }, { E - S0 + 0.1, 0.52, 0.18 }, { 0, 0, H }, TEXT("rough_wood"), White, false); }
@@ -236,7 +237,7 @@ void ADSArea::SetGate(bool bClosed, bool bInstant)
 	bGateShut = bClosed; if (!Doors.Num()) return;
 	if (bInstant) GateOpen = bClosed ? 0 : 1;
 	if (bClosed != bGateBlocked) { bGateBlocked = bClosed; const FString Old = Group; if (bClosed) { Group = TEXT("wall"); Solid(GatePos, FVector2D(25, S->Wall.GateWidth * 50), GateYaw); Group = Old; } else { Grid.Block(GatePos, FVector2D(25, S->Wall.GateWidth * 50), GateYaw, false); Blocks.RemoveAll([&](const auto& B) { return B.template Get<0>() == TEXT("wall") && B.template Get<1>() == GatePos; }); } }
-	for (UStaticMeshComponent* C : Doors) { C->SetCollisionEnabled(bClosed ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision); C->SetCollisionResponseToAllChannels(ECR_Block); }
+	for (UStaticMeshComponent* C : Doors) { C->SetCollisionEnabled(bClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); C->SetCollisionResponseToAllChannels(ECR_Block); }
 	for (FDSSpot& P : Spots) if (P.Type == TEXT("gate")) P.Label = bClosed ? TEXT("Open the gate") : TEXT("Close the gate");
 }
 void ADSArea::UpdateRepairs()
@@ -413,6 +414,7 @@ void ADSArea::Build(const FJson& D, FDSState& State)
 	const FString G = Str(D, TEXT("ground")); const FFrame O{ FVector::ZeroVector, 0 };
 	auto* Gr = Box(O, { Half.X * 2 + 140, Half.Y * 2 + 140, 1 }, { 0, 0, -0.5 }, G == TEXT("farmland") ? TEXT("grass_path_2") : G == TEXT("roadside") || G == TEXT("hill") || G == TEXT("cemetery") || G == TEXT("grass") ? TEXT("forrest_ground_01") : TEXT("concrete_floor_worn_001"), G == TEXT("farmland") ? FLinearColor(0.50f, 0.49f, 0.41f) : G != TEXT("street") && G != TEXT("town") && G != TEXT("asphalt") && G != TEXT("concrete") ? FLinearColor(0.42f, 0.42f, 0.38f) : FLinearColor(0.72f, 0.72f, 0.70f), false);
 	Cast<UMaterialInstanceDynamic>(Gr->GetMaterial(0))->SetScalarParameterValue(TEXT("Size"), 420);
+	{ auto* Floor = NewObject<UBoxComponent>(this); Floor->SetupAttachment(RootComponent); Floor->SetBoxExtent(FVector(Half.Y * 100 + 7000, Half.X * 100 + 7000, 300)); Floor->SetRelativeLocation(FVector(0, 0, -300)); Floor->SetCollisionObjectType(ECC_WorldStatic); Floor->SetCollisionResponseToAllChannels(ECR_Block); Floor->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly); Floor->RegisterComponent(); }          // what the fallen lie on; nothing else touches it
 	for (const int32 K : { -1, 1 }) { Grid.Block(ToWorld({ K * (Half.X + 2), 0 }), FVector2D(Half.Y * 100 + 600, 200), 0); Grid.Block(ToWorld({ 0, K * (Half.Y + 2) }), FVector2D(200, Half.X * 100 + 600), 0); }
 	for (const FJson& P : Objs(D, TEXT("props"))) Prop(P);
 	for (const FJson& P : Objs(D, TEXT("plots"))) Plot(P);
