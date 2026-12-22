@@ -57,7 +57,8 @@ expect doing tobias Follow
 area outskirts
 wait 1
 folk away
-spawn walker 7 0
+spawn walker 6 0
+turn_dead here
 wait 7
 folk fight
 expect kills 1

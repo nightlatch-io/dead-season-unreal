@@ -26,7 +26,7 @@ enum class EDSDo : uint8
 USTRUCT() struct FDSNoData { GENERATED_BODY() };
 
 USTRUCT(meta = (DisplayName = "Is it true that", Category = "Dead Season"))
-struct FDSAsk : public FStateTreeConditionCommonBase
+struct DEADSEASON_API FDSAsk : public FStateTreeConditionCommonBase
 {
 	GENERATED_BODY()
 	using FInstanceDataType = FDSNoData;
@@ -40,7 +40,7 @@ struct FDSAsk : public FStateTreeConditionCommonBase
 #endif
 };
 USTRUCT(meta = (DisplayName = "Do", Category = "Dead Season"))
-struct FDSDo : public FStateTreeTaskCommonBase
+struct DEADSEASON_API FDSDo : public FStateTreeTaskCommonBase
 {
 	GENERATED_BODY()
 	using FInstanceDataType = FDSNoData;
@@ -57,7 +57,7 @@ struct FDSDo : public FStateTreeTaskCommonBase
 
 /** What a person's State Tree may be made of. The person is the owner; the world does the work. */
 UCLASS(meta = (DisplayName = "Dead Season person"))
-class UDSMindSchema : public UStateTreeSchema
+class DEADSEASON_API UDSMindSchema : public UStateTreeSchema
 {
 	GENERATED_BODY()
 public:
