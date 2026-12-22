@@ -17,8 +17,8 @@ DEFINE_LOG_CATEGORY_STATIC(LogDSNet, Log, All);
 using namespace DSData;
 static ISocketSubsystem* Sub() { return ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM); }
 static double Safe(double V, double A, double B) { return FMath::IsFinite(V) ? FMath::Clamp(V, A, B) : A; }
-static FDSItems Goods(const FJson& M, const TCHAR* K) { FDSItems O; for (const auto& P : Counts(M, K)) if (O.Num() < 200 && P.Value > 0 && Item(P.Key)) O.Add(P.Key, FMath::Min(P.Value, 9999)); return O; }
-static FJson AsJson(const FDSItems& I) { FJson O = MakeShared<FJsonObject>(); for (const auto& P : I) O->SetNumberField(P.Key, P.Value); return O; }
+static FDSStore Goods(const FJson& M, const TCHAR* K) { return FDSStore::From(M, K); }
+
 
 FDSNet::FDSNet(ADSWorld& World) : W(World) { FParse::Value(FCommandLine::Get(), TEXT("NetPort="), MyPort); }
 FDSNet::~FDSNet() { Look(false); for (auto& P : Peers) if (P->S) { P->S->Close(); Sub()->DestroySocket(P->S); } if (Listen) { Listen->Close(); Sub()->DestroySocket(Listen); } }
@@ -45,7 +45,7 @@ void FDSNet::Join(const FString& Address)
 }
 void FDSNet::Leave(const FString& Why)
 {
-	const bool bGuest = Guest(); for (auto& P : Peers) { if (P->S) { int32 N = 0; if (P->Out.Num()) P->S->Send(P->Out.GetData(), P->Out.Num(), N); P->S->Close(); Sub()->DestroySocket(P->S); } if (Hosting()) { if (!P->GivenId.IsEmpty()) Return(*P, P->Given); if (ADSPerson* B = P->P.Get()) { W.People.Remove(B); B->Destroy(); } } }
+	const bool bGuest = Guest(); for (auto& P : Peers) { if (P->S) { int32 N = 0; if (P->Out.Num()) P->S->Send(P->Out.GetData(), P->Out.Num(), N); P->S->Close(); Sub()->DestroySocket(P->S); } if (Hosting()) { if (!P->GivenId.IsEmpty()) Return(*P); if (ADSPerson* B = P->P.Get()) { W.People.Remove(B); B->Destroy(); } } }
 	Peers.Empty(); if (Listen) { Listen->Close(); Sub()->DestroySocket(Listen); Listen = nullptr; } Mode = EMode::Off; Known.Empty(); Others.Empty(); LastState.Empty(); LastMe.Empty(); W.Game->bGuest = false; if (!Why.IsEmpty()) Trouble = Why; if (bGuest && !W.bTitle) { W.Title(); if (!Why.IsEmpty()) W.Toast(Why, TEXT("warn")); }
 }
 void FDSNet::Send(FPeer& P, const FJson& M)
@@ -54,7 +54,7 @@ void FDSNet::Send(FPeer& P, const FJson& M)
 	const uint8 H[4] = { uint8(N), uint8(N >> 8), uint8(N >> 16), uint8(N >> 24) }; P.Out.Append(H, 4); P.Out.Append(reinterpret_cast<const uint8*>(U.Get()), N);
 }
 void FDSNet::Tell(const FJson& M) { if (Hosting()) for (auto& P : Peers) if (P->bIn) Send(*P, M); }
-void FDSNet::Ask(const TCHAR* K, const FString& Id, double N, const FDSItems* Items, const FVector* At) { if (!Guest() || !Peers.Num()) return; FJson M = Msg(K); M->SetNumberField(TEXT("a"), AreaN); if (!Id.IsEmpty()) M->SetStringField(TEXT("id"), Id); if (N) M->SetNumberField(TEXT("n"), N); if (Items) M->SetObjectField(TEXT("items"), AsJson(*Items)); if (At) { M->SetNumberField(TEXT("x"), At->X); M->SetNumberField(TEXT("y"), At->Y); } Send(*Peers[0], M); }
+void FDSNet::Ask(const TCHAR* K, const FString& Id, double N, const FDSStore* Items, const FVector* At) { if (!Guest() || !Peers.Num()) return; FJson M = Msg(K); M->SetNumberField(TEXT("a"), AreaN); if (!Id.IsEmpty()) M->SetStringField(TEXT("id"), Id); if (N) M->SetNumberField(TEXT("n"), N); if (Items) M->SetArrayField(TEXT("items"), Items->Json()); if (At) { M->SetNumberField(TEXT("x"), At->X); M->SetNumberField(TEXT("y"), At->Y); } Send(*Peers[0], M); }
 bool FDSNet::Pump(FPeer& P, int32 MaxMsg)          // false when the connection is over
 {
 	if (P.bDrop || !P.S) return false; uint32 Wait = 0; static uint8 B[65536];
@@ -71,7 +71,7 @@ bool FDSNet::Pump(FPeer& P, int32 MaxMsg)          // false when the connection 
 }
 void FDSNet::Drop(FPeer& P)
 {
-	const FString Name = P.bIn ? FDSState::FullName(P.Sid) : FString(); if (!P.GivenId.IsEmpty()) Return(P, P.Given); if (ADSPerson* B = P.P.Get()) { W.People.Remove(B); B->Destroy(); } if (P.S) { P.S->Close(); Sub()->DestroySocket(P.S); P.S = nullptr; } if (P.bIn) { P.bIn = false; W.Toast(FString::Printf(TEXT("%s is on their own again."), *Name)); Dirty(); }
+	const FString Name = P.bIn ? FDSState::FullName(P.Sid) : FString(); if (!P.GivenId.IsEmpty()) Return(P); if (ADSPerson* B = P.P.Get()) { W.People.Remove(B); B->Destroy(); } if (P.S) { P.S->Close(); Sub()->DestroySocket(P.S); P.S = nullptr; } if (P.bIn) { P.bIn = false; W.Toast(FString::Printf(TEXT("%s is on their own again."), *Name)); Dirty(); }
 }
 void FDSNet::Tick(float Dt)
 {
@@ -121,17 +121,22 @@ void FDSNet::SendMe()
 // ---------------------------------------------------------------- the host's side
 void FDSNet::SendArea(FPeer& P, const TCHAR* K)
 {
+	if (const FDSSurvivor* S = W.S().Roster.Find(P.Sid); !S || !S->bAlive) if (const FString Next = Free(); !Next.IsEmpty())          // moving on while they were dead: they carry on as somebody else
+	{
+		P.Sid = Next; W.S().SetJob(Next, TEXT("idle")); for (int32 I = W.People.Num() - 1; I >= 0; --I) if (W.People[I]->Id == Next && W.People[I]->Kind == EDSKind::Friend) { W.People[I]->Destroy(); W.People.RemoveAt(I); }
+	}
 	FJson M = Msg(K); M->SetNumberField(TEXT("a"), AreaN); M->SetStringField(TEXT("sid"), P.Sid); M->SetStringField(TEXT("s"), W.S().ToJson()); FJson Bags = MakeShared<FJsonObject>(); for (const FDSSpot& S : W.Area->Spots) if (S.Id.StartsWith(TEXT("drop_"))) Bags->SetStringField(S.Id, FString::Printf(TEXT("%d,%d"), int32(S.Pos.X), int32(S.Pos.Y))); M->SetObjectField(TEXT("bags"), Bags);
 	TArray<TSharedPtr<FJsonValue>> Who; Who.Add(MakeShared<FJsonValueString>(W.S().Player)); for (const auto& X : Peers) if (X->bIn) Who.Add(MakeShared<FJsonValueString>(X->Sid)); M->SetArrayField(TEXT("who"), Who); Send(P, M);
 }
-void FDSNet::AreaLeaving() { if (Hosting()) for (auto& P : Peers) { if (!P->GivenId.IsEmpty()) Return(*P, P->Given); P->P.Reset(); } Known.Empty(); }
+void FDSNet::AreaLeaving() { if (Hosting()) for (auto& P : Peers) { if (!P->GivenId.IsEmpty()) Return(*P); P->P.Reset(); } Known.Empty(); }
 void FDSNet::AreaLoaded() { if (!Hosting()) return; ++AreaN; for (auto& P : Peers) if (P->bIn) SendArea(*P, TEXT("area")); }
 bool FDSNet::Busy(const FString& Id) const { return Peers.ContainsByPredicate([&](const auto& P) { return P->GivenId == Id; }); }
-void FDSNet::Return(FPeer& P, const FDSItems& Items) { const FString Id = P.GivenId; P.GivenId.Empty(); FDSItems Back; for (const auto& I : Items) if (const int32 N = FMath::Min(I.Value, P.Given.FindRef(I.Key)); N > 0) Back.Add(I.Key, N); P.Given.Empty(); W.LeaveLoot(Id, Back); }
+void FDSNet::Return(FPeer& P) { const FString Id = P.GivenId; P.GivenId.Empty(); const FDSStore Back = P.Given; P.Given = FDSStore(); W.LeaveLoot(Id, Back); }          // what they told us they took is already gone from it
 /** Runs something that pays a survivor out of the stores, but sends the goods to the guest, who keeps their own backpack. */
 void FDSNet::Gift(FPeer& P, TFunctionRef<void()> Do)
 {
-	FDSSurvivor* S = W.S().Roster.Find(P.Sid); if (!S) return; const FDSSurvivor Was = *S; Do(); S = W.S().Roster.Find(P.Sid); FDSItems Got; for (const auto& I : S->Pack) if (const int32 N = I.Value - Was.Pack.FindRef(I.Key); N > 0) Got.Add(I.Key, N); for (const FString& G : S->Weapons) if (!Was.Weapons.Contains(G)) Got.Add(G, 1); *S = Was; Dirty(); if (!Got.Num()) return; FJson M = Msg(TEXT("give")); M->SetObjectField(TEXT("items"), AsJson(Got)); Send(P, M);
+	FDSState& G = W.S(); FDSSurvivor* S = G.Roster.Find(P.Sid); if (!S) return; const FDSSurvivor Was = *S; const FDSStore Had = G.Strip(P.Sid); *S = Was; Do(); S = G.Roster.Find(P.Sid);
+	FDSStore Got = G.Strip(P.Sid); Got.Subtract(Had); *S = Was; Dirty(); if (!Got.Num()) return; FJson M = Msg(TEXT("give")); M->SetArrayField(TEXT("items"), Got.Json()); Send(P, M);
 }
 bool FDSNet::HurtOther(ADSPerson* P, double A, const FVector& From) { if (!Hosting() || !P || !P->bRemote) return false; for (auto& Q : Peers) if (Q->P.Get() == P) { FJson M = Msg(TEXT("hurt")); M->SetNumberField(TEXT("n"), A); M->SetNumberField(TEXT("x"), From.X); M->SetNumberField(TEXT("y"), From.Y); Send(*Q, M); P->Flinch(false); } return true; }
 void FDSNet::SpotChanged(const FString& Id) { if (!Hosting()) return; const FDSSpot* S = W.Area->Spots.FindByPredicate([&](const FDSSpot& X) { return X.Id == Id; }); FJson M = Msg(TEXT("spot")); M->SetStringField(TEXT("id"), Id); M->SetNumberField(TEXT("n"), !S ? 0 : S->bUsed ? 1 : S->bHasItems ? 2 : 3); Tell(M); }
@@ -145,28 +150,29 @@ void FDSNet::FromGuest(FPeer& P, const FString& K, const FJson& M)
 		if (Str(M, TEXT("version")) != FDSUpdate::Version()) return No(TEXT("The host has a different version of the game.")); if (Str(M, TEXT("data")) != Fingerprint()) return No(TEXT("The host has different mods.")); if (W.bTitle || !G.bActive || !W.Area) return No(TEXT("The host isn't in a game yet.")); if (Players() >= MaxPlayers) return No(TEXT("That game is full.")); const FString Sid = Free(); if (Sid.IsEmpty()) return No(TEXT("There's nobody free to play in that game."));
 		P.Sid = Sid; P.bIn = true; G.SetJob(Sid, TEXT("idle")); if (ADSPerson* F = nullptr; W.People.ContainsByPredicate([&](const auto& X) { if (X->Id == Sid && X->Kind == EDSKind::Friend) { F = X; return true; } return false; })) { W.People.Remove(F); F->Destroy(); } SendArea(P, TEXT("area")); W.Toast(FString::Printf(TEXT("A friend plays as %s."), *FDSState::FullName(Sid))); UE_LOG(LogDSNet, Display, TEXT("%s joined"), *Sid); Dirty(); return;
 	}
-	if (K == TEXT("me")) { FDSSurvivor S = FDSState::PersonFrom(Obj(M, TEXT("s"))); FDSSurvivor* Q = G.Roster.Find(P.Sid); if (!Q || !Q->bAlive) return; S.Job = Q->Job; S.bAlive = true; S.Hp = Safe(S.Hp, 1, 1000); for (double* V : { &S.Hunger, &S.Thirst, &S.Fatigue, &S.Warmth, &S.Morale }) *V = Safe(*V, 0, 100); S.Pack = Goods(Obj(M, TEXT("s")), TEXT("pack")); S.Weapons.RemoveAll([](const FString& X) { return !Weapon(X); }); S.Weapons.SetNum(FMath::Min(S.Weapons.Num(), 40)); S.Equipped = FMath::Clamp(S.Equipped, 0, FMath::Max(0, S.Weapons.Num() - 1)); *Q = S; return; }
-	if (K == TEXT("put")) { if (const FDSItems I = Goods(M, TEXT("items")); I.Num()) { for (const auto& X : I) G.Add(X.Key, X.Value); Dirty(); } return; }          // may arrive just after the area changed
+	if (K == TEXT("me")) { FDSSurvivor S = FDSState::PersonFrom(Obj(M, TEXT("s"))); FDSSurvivor* Q = G.Roster.Find(P.Sid); if (!Q || !Q->bAlive) return; S.Job = Q->Job; S.bAlive = true; S.Hp = Safe(S.Hp, 1, 1000); for (double* V : { &S.Hunger, &S.Thirst, &S.Fatigue, &S.Warmth, &S.Morale }) *V = Safe(*V, 0, 100); S.Bleed = Safe(S.Bleed, 0, 100); S.Sick = Safe(S.Sick, 0, 200); S.Away = 0; *Q = S; return; }
+	if (K == TEXT("put")) { if (const FDSStore I = Goods(M, TEXT("items")); I.Num()) { G.Add(I); Dirty(); } return; }          // may arrive just after the area changed
 	if (int32(Num(M, TEXT("a"))) != AreaN || W.bTitle || !W.Area) return;                                                                                              // about a place we've left
 	if (K == TEXT("p")) { const TArray<TSharedPtr<FJsonValue>>* R; if (!M->TryGetArrayField(TEXT("p"), R) || R->Num() < 12) return; ADSPerson* B = P.P.Get(); const FDSSurvivor* S = G.Roster.Find(P.Sid); if (!S || !S->bAlive) return; if (!B) { double X = 0, Y = 0; (*R)[3]->TryGetNumber(X); (*R)[4]->TryGetNumber(Y); B = Make(P.Sid, false, FVector(Safe(X, -1e5, 1e5), Safe(Y, -1e5, 1e5), 0)); P.P = B; } if (B) Apply(B, *R); return; }
 	if (K == TEXT("hit")) { for (auto& Z : W.People) if (Z->NetId == int32(N) && Z->Kind == EDSKind::Dead && !Z->bGone) { W.Hurt(Z, Safe(Num(M, TEXT("d")), 0, 400), FVector(Safe(Num(M, TEXT("x")), -1e5, 1e5), Safe(Num(M, TEXT("y")), -1e5, 1e5), 0), Safe(Num(M, TEXT("k")), 0, 10)); break; } return; }
 	if (K == TEXT("noise")) { W.Noise(P.P.IsValid() ? P.P->GetActorLocation() : At, FMath::Clamp(N, 0.0, 60.0)); return; }
-	if (K == TEXT("died")) { G.Died(P.Sid); if (ADSPerson* B = P.P.Get()) { B->Die(FVector::ForwardVector); FJson D = Msg(TEXT("die")); D->SetNumberField(TEXT("n"), B->NetId); Tell(D); } P.P.Reset(); Dirty(); return; }
+	if (K == TEXT("died")) { G.Strip(P.Sid); G.Died(P.Sid); if (ADSPerson* B = P.P.Get()) { B->Die(FVector::ForwardVector); FJson D = Msg(TEXT("die")); D->SetNumberField(TEXT("n"), B->NetId); Tell(D); } P.P.Reset(); Dirty(); return; }
 	if (K == TEXT("playas")) { const FDSSurvivor* S = G.Roster.Find(P.Sid); if ((S && S->bAlive) || !G.Living().Contains(Id) || Id == G.Player || Taken(Id)) return; P.Sid = Id; G.SetJob(Id, TEXT("idle")); for (int32 I = W.People.Num() - 1; I >= 0; --I) if (W.People[I]->Id == Id && W.People[I]->Kind == EDSKind::Friend) { W.People[I]->Destroy(); W.People.RemoveAt(I); } SendArea(P, TEXT("area")); Dirty(); return; }
 	const int32 Sp = W.Area->Spots.IndexOfByPredicate([&](const FDSSpot& X) { return X.Id == Id; });
 	if (K == TEXT("open"))
 	{
 		if (Sp < 0 || !P.GivenId.IsEmpty()) return; FDSSpot& S = W.Area->Spots[Sp]; if (S.Type != TEXT("container")) return; auto Say = [&](const TCHAR* T) { FJson R = Msg(TEXT("toast")); R->SetStringField(TEXT("t"), T); Send(P, R); }; if (Busy(Id) || W.LootOpen(Id)) return Say(TEXT("Someone is searching that.")); if (S.bUsed) { SpotChanged(Id); return Say(TEXT("Already searched.")); }
-		if (!S.bHasItems) { S.Items = G.RollLoot(Str(S.Data, TEXT("loot_table"))); G.Area(W.Area->Id).Looted.Add(Id, G.Day); Dirty(); if (!S.Items.Num()) { S.bUsed = true; SpotChanged(Id); return Say(TEXT("Nothing useful.")); } S.bHasItems = true; } P.GivenId = Id; P.Given = S.Items; FJson R = Msg(TEXT("loot")); R->SetStringField(TEXT("id"), Id); R->SetObjectField(TEXT("items"), AsJson(S.Items)); Send(P, R); return;
+		if (!S.bHasItems) { S.Items = G.RollLoot(Str(S.Data, TEXT("loot_table"))); G.Area(W.Area->Id).Looted.Add(Id, G.Day); Dirty(); if (!S.Items.Num()) { S.bUsed = true; SpotChanged(Id); return Say(TEXT("Nothing useful.")); } S.bHasItems = true; } P.GivenId = Id; P.Given = S.Items; FJson R = Msg(TEXT("loot")); R->SetStringField(TEXT("id"), Id); R->SetArrayField(TEXT("items"), S.Items.Json()); Send(P, R); return;
 	}
-	if (K == TEXT("left")) { if (P.GivenId == Id && !Id.IsEmpty()) Return(P, Goods(M, TEXT("items"))); return; }
-	if (K == TEXT("drop")) { if (const FDSItems I = Goods(M, TEXT("items")); I.Num()) W.DropBag(At, I); return; }
+	if (K == TEXT("took")) { if (P.GivenId == Id && !Id.IsEmpty()) for (const FDSStack& X : Goods(M, TEXT("items")).All) { FDSStore One; One.Add(X); P.Given.Subtract(One); } return; }
+	if (K == TEXT("left")) { if (P.GivenId == Id && !Id.IsEmpty()) Return(P); return; }
+	if (K == TEXT("drop")) { if (const FDSStore I = Goods(M, TEXT("items")); I.Num()) W.DropBag(At, I); return; }
 	if (K == TEXT("fell")) { const int32 T = W.Area->Trees.IndexOfByPredicate([&](const FDSTree& X) { return X.Key == Id; }); if (T >= 0) W.FellTree(T, At); return; }
 	if (K == TEXT("burn")) { if (Sp >= 0 && W.Area->Spots[Sp].Type == TEXT("nest") && G.NestsActive(W.Area->Id)) W.BurnNest(Sp); return; }
 	if (K == TEXT("rescue")) { if (Sp >= 0 && W.Area->Spots[Sp].Type == TEXT("rescue")) W.RescueAt(Sp, false); return; }
 	if (!W.Home()) return;
 	if (K == TEXT("take")) Gift(P, [&] { G.TakeFromStash(P.Sid, Id, FMath::Clamp(int32(N), 1, 100)); }); else if (K == TEXT("craft")) Gift(P, [&] { G.Craft(Id, P.Sid); }); else if (K == TEXT("build")) { if (Entry(TEXT("buildings"), Id) && G.Unlock(Id)) G.StartBuild(Id); Dirty(); }
-	else if (K == TEXT("job")) { const FString J = Str(M, TEXT("job")); static const TSet<FString> Ok = { TEXT("idle"), TEXT("build"), TEXT("farm"), TEXT("timber"), TEXT("scavenge"), TEXT("guard") }; if (Ok.Contains(J) && Id != G.Player && !Taken(Id)) { G.SetJob(Id, J); Dirty(); } }
+	else if (K == TEXT("job")) { const FString J = Str(M, TEXT("job")); if (FDSState::JobDef(J) && J != TEXT("expedition") && Id != G.Player && !Taken(Id)) { G.SetJob(Id, J); Dirty(); } }
 	else if (K == TEXT("repair")) { const int32 I = int32(Num(M, TEXT("i"), -1)); if (G.WallDamage.IsValidIndex(I)) { G.RepairWall(I, FMath::Clamp(int32(N), 0, 200)); Dirty(); } } else if (K == TEXT("gate") && !W.bRaid) { G.GateManual = W.Area->bGateShut ? 1 : 0; W.SetGate(false); }
 }
 // ---------------------------------------------------------------- the guest's side
@@ -193,14 +199,14 @@ void FDSNet::FromHost(const FString& K, const FJson& M)
 	else if (K == TEXT("state")) { TMap<FString, int32> Was; for (const auto& B : G.Buildings) Was.Add(B.Key, B.Value.Level * 100 + B.Value.Target); const TArray<double> Wall = G.WallDamage; const int32 Se = G.SeasonIndex(); if (!TakeState(Str(M, TEXT("s")), G.Player)) return; Who(); bool bB = false; for (const auto& B : G.Buildings) bB |= Was.FindRef(B.Key) != B.Value.Level * 100 + B.Value.Target; if (bB) G.OnBuildings.Broadcast(); else if (Wall != G.WallDamage) G.OnWall.Broadcast(); if (Se != G.SeasonIndex()) G.OnSeason.Broadcast(); W.Menus.Refresh(); }
 	else if (K == TEXT("die")) { if (ADSPerson* P = Known.FindRef(int32(N)).Get(); P && !P->bGone) { P->Die(At); const FVector L = P->GetActorLocation(); if (P->Kind == EDSKind::Dead) W.Play(TEXT("zombie_die"), &L); } }
 	else if (K == TEXT("hurt")) { if (W.Player) W.HurtPerson(W.Player, Safe(N, 0, 500), At); }
-	else if (K == TEXT("give")) { if (FDSSurvivor* S = G.Roster.Find(G.Player)) { for (const auto& I : Goods(M, TEXT("items"))) { if (Weapon(I.Key)) S->Weapons.AddUnique(I.Key); else S->Pack.FindOrAdd(I.Key) += I.Value; } } if (W.Player) W.Player->Hold(G.HeldWeapon(G.Player)); W.Play(TEXT("pickup")); W.Menus.Refresh(); }
-	else if (K == TEXT("loot")) { const int32 I = W.Area->Spots.IndexOfByPredicate([&](const FDSSpot& X) { return X.Id == Id; }); const FDSItems Got = Goods(M, TEXT("items")); if (I < 0 || W.Menus.Any() || !W.Player || W.Player->bGone) { Ask(TEXT("left"), Id, 0, &Got); return; } W.Area->Spots[I].Items = Got; W.Area->Spots[I].bHasItems = true; W.Play(TEXT("pickup")); W.OpenLoot(I); }
+	else if (K == TEXT("give")) { if (FDSSurvivor* S = G.Roster.Find(G.Player)) { for (const FDSStack& I : Goods(M, TEXT("items")).All) { FDSStack Rest = I; Rest.Count -= G.AddToPack(G.Player, I); S->Pack.Add(Rest); const FJson D = Item(I.Id); if (Num(D, TEXT("capacity")) > Num(Item(S->Backpack), TEXT("capacity")) || Num(D, TEXT("insulation")) > Num(Item(S->Coat), TEXT("insulation"))) G.Wear(G.Player, I.Id); } } if (W.Player) W.Player->Hold(G.HeldWeapon(G.Player)); W.Play(TEXT("pickup")); W.Menus.Refresh(); }
+	else if (K == TEXT("loot")) { const int32 I = W.Area->Spots.IndexOfByPredicate([&](const FDSSpot& X) { return X.Id == Id; }); const FDSStore Got = Goods(M, TEXT("items")); if (I < 0 || W.Menus.Any() || !W.Player || W.Player->bGone) { Ask(TEXT("left"), Id, 0, &Got); return; } W.Area->Spots[I].Items = Got; W.Area->Spots[I].bHasItems = true; W.Play(TEXT("pickup")); W.OpenLoot(I); }
 	else if (K == TEXT("spot")) { const int32 I = W.Area->Spots.IndexOfByPredicate([&](const FDSSpot& X) { return X.Id == Id; }); if (I < 0) return; if (N < 1) { W.Area->RemoveSpot(I); W.NearSpot = -1; W.CancelSearch(); } else { W.Area->Spots[I].bUsed = N == 1; W.Area->Spots[I].bHasItems = N == 2; } }
 	else if (K == TEXT("bag")) { if (!W.Area->Spots.ContainsByPredicate([&](const FDSSpot& X) { return X.Id == Id; }) && W.Area->Spots.Num() < 600) W.Area->AddBag(At, {}, Id); }
 	else if (K == TEXT("fell")) { const int32 T = W.Area->Trees.IndexOfByPredicate([&](const FDSTree& X) { return X.Key == Id; }); if (T >= 0) { const FVector L = W.Area->Trees[T].Pos; W.Area->Fell(T, L - At); W.Play(TEXT("tree_fall"), &L); } }
 	else if (K == TEXT("snd")) { const FString S = Str(M, TEXT("t")); bool bOk = S.Len() > 0 && S.Len() < 24; for (TCHAR C : S) bOk &= (C >= 'a' && C <= 'z') || C == '_'; if (bOk) W.Play(*S, &At); }
 	else if (K == TEXT("toast")) W.Toast(Str(M, TEXT("t")).Left(200), Str(M, TEXT("k")).Left(20)); else if (K == TEXT("banner")) W.Banner(Str(M, TEXT("t")).Left(80), Str(M, TEXT("k")).Left(200), Safe(N, 1, 12)); else if (K == TEXT("note")) W.OpenNote(Str(M, TEXT("t")).Left(80), Str(M, TEXT("k")).Left(3000));
-	else if (K == TEXT("slept")) { if (FDSSurvivor* S = G.Roster.Find(G.Player); S && S->bAlive) { const double H = Safe(N, 0, 1440) / 60; S->Fatigue = FMath::Max(0.0, S->Fatigue - H * 12); S->Hunger = FMath::Max(0.0, S->Hunger - H * 1.2); S->Thirst = FMath::Max(0.0, S->Thirst - H * 1.6); S->Warmth = 100; } W.FadeIn = 1; }
+	else if (K == TEXT("slept")) { if (FDSSurvivor* S = G.Roster.Find(G.Player); S && S->bAlive) { G.Rest(G.Player, Safe(N, 0, 1440) / 60); } W.FadeIn = 1; }
 }
 // ---------------------------------------------------------------- finding games on the same network
 void FDSNet::Look(bool bOn)

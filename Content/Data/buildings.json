@@ -17,8 +17,7 @@
      "hours": 0,
      "bonus": {
       "beds": 3,
-      "warmth": 1,
-      "storage": 200
+      "warmth": 1
      }
     },
     {
@@ -32,7 +31,6 @@
      "bonus": {
       "beds": 4,
       "warmth": 2,
-      "storage": 300,
       "defense": 4,
       "morale": 5
      }
@@ -48,7 +46,6 @@
      "bonus": {
       "beds": 5,
       "warmth": 3,
-      "storage": 450,
       "defense": 10,
       "morale": 10
      }
@@ -158,8 +155,7 @@
      "hours": 16,
      "bonus": {
       "guard_slots": 3,
-      "defense": 18,
-      "searchlight": 1
+      "defense": 18
      }
     }
    ]
@@ -420,7 +416,7 @@
      },
      "hours": 6,
      "bonus": {
-      "heal_per_day": 30,
+      "heal_per_day": 40,
       "morale": 3
      }
     },
@@ -434,7 +430,7 @@
      },
      "hours": 12,
      "bonus": {
-      "heal_per_day": 60,
+      "heal_per_day": 90,
       "morale": 6
      }
     }

@@ -333,7 +333,7 @@ void ADSArea::Spot(const FJson& P)
 		if (K == TEXT("woodpile")) for (int32 Row = 0; Row < 3; ++Row) for (int32 N = 0; N < 5; ++N) Box(F, { 0.24, 0.24, 1.1 }, { -0.55 + N * 0.27 + (Row % 2) * 0.13, 0, 0.13 + Row * 0.21 }, TEXT("bark_brown_02"), White, Row == 0, FRotator(90, 0, 0), TEXT("Cylinder"));
 		else if (K == TEXT("fridge")) Box(F, { 0.8, 0.75, 1.8 }, { 0, 0, 0.9 }, TEXT("damaged_plaster"), FLinearColor(1.3, 1.3, 1.25)); else if (K == TEXT("car")) I.Radius = 380;
 		else { const auto* L = Looks.Find(K); Model(F, L ? L->Key : TEXT("cardboard_box_01"), 0, 0, 0, L ? L->Value : 0); }
-		if (S->Looted(Id, I.Id, int32(Num(P, TEXT("respawn_days"), 3)))) { if (const FDSItems* L = A.Left.Find(I.Id)) { I.Items = *L; I.bHasItems = true; } else I.bUsed = true; }
+		if (S->Looted(Id, I.Id, int32(Num(P, TEXT("respawn_days"), 3)))) { if (const FDSStore* L = A.Left.Find(I.Id)) { I.Items = *L; I.bHasItems = true; } else I.bUsed = true; }
 	}
 	else if (I.Type == TEXT("plan_table")) { Model(F, TEXT("painted_wooden_table"), 0, 0, 0, 1.5); Box(F, { 0.8, 0.5, 0.01 }, { 0, 0, 0.82 }, TEXT("damaged_plaster"), FLinearColor(1.4, 1.2, 0.9), false); }
 	else if (I.Type == TEXT("stash")) { Model(F, TEXT("treasure_chest"), 0, 0, 0, 1.2); }
@@ -357,9 +357,9 @@ void ADSArea::Marker(const FVector* P)
 	}
 	for (int32 I = 0; I < MarkParts.Num(); ++I) { MarkParts[I]->SetVisibility(P != nullptr); if (P) MarkParts[I]->SetWorldLocation(FVector(P->X, P->Y, I ? 160 : 250)); }
 }
-int32 ADSArea::AddBag(const FVector& P, const FDSItems& Items, const FString& Bag)
+int32 ADSArea::AddBag(const FVector& P, const FDSStore& Items, const FString& Bag)
 {
-	FDSSpot I; I.Type = TEXT("container"); I.Id = Bag; I.Label = TEXT("Search the bag"); I.Pos = FVector(P.X, P.Y, 0); I.Items = Items; I.bHasItems = true; I.Data = MakeShared<FJsonObject>(); I.Data->SetStringField(TEXT("kind"), TEXT("bag"));
+	const bool bGear = Items.All.ContainsByPredicate([](const FDSStack& S) { return S.Weapon(); }) && Items.Num() > 2; FDSSpot I; I.Type = TEXT("container"); I.Id = Bag; I.Label = bGear ? TEXT("Search the pack") : TEXT("Search the bag"); I.Pos = FVector(P.X, P.Y, 0); I.Items = Items; I.bHasItems = true; I.Data = MakeShared<FJsonObject>(); I.Data->SetStringField(TEXT("kind"), TEXT("bag"));
 	Group = TEXT("spot_") + Bag; Model({ I.Pos, R.FRandRange(0, 360) }, TEXT("trashbag"), 0, 0, 0, 0.55, false); Group.Empty(); return Spots.Add(I);
 }
 void ADSArea::RemoveSpot(int32 I) { if (Spots.IsValidIndex(I)) { Clear(TEXT("spot_") + Spots[I].Id); RefreshPlot(FString()); for (const FJson& Q : Objs(Def, TEXT("plots"))) if (Str(Q, TEXT("building")) == TEXT("farmhouse") && !Heat.ContainsByPredicate([](const FDSHeat& H) { return H.bHearth; })) Heat.Add({ ToWorld(Vec2(Q, TEXT("pos"))), 900, true }); Spots.RemoveAt(I); } }

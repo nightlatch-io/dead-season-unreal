@@ -34,6 +34,12 @@
     {
      "item": "cloth",
      "weight": 2
+    },
+    {
+     "item": "raw_meat",
+     "weight": 0.6,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -74,6 +80,12 @@
      "item": "wood_axe",
      "weight": 0.5,
      "weapon": true
+    },
+    {
+     "item": "baseball_bat",
+     "weight": 0.6,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -115,6 +127,12 @@
      "item": "revolver",
      "weight": 0.3,
      "weapon": true
+    },
+    {
+     "item": "winter_parka",
+     "weight": 0.2,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -159,6 +177,12 @@
     {
      "item": "whiskey",
      "weight": 1
+    },
+    {
+     "item": "quilted_coat",
+     "weight": 0.4,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -231,6 +255,12 @@
      "item": "wood_axe",
      "weight": 0.6,
      "weapon": true
+    },
+    {
+     "item": "pitchfork",
+     "weight": 0.6,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -275,6 +305,12 @@
      "item": "shotgun",
      "weight": 0.5,
      "weapon": true
+    },
+    {
+     "item": "crossbow",
+     "weight": 0.5,
+     "min": 1,
+     "max": 1
     }
    ]
   },
@@ -329,6 +365,12 @@
     {
      "item": "old_photo",
      "weight": 0.5
+    },
+    {
+     "item": "whiskey",
+     "weight": 0.5,
+     "min": 1,
+     "max": 1
     }
    ]
   },

@@ -8,7 +8,7 @@
 class UStaticMeshComponent; class UHierarchicalInstancedStaticMeshComponent; class UMaterialInterface; class UPointLightComponent;
 
 /** Something the player can use. */
-struct FDSSpot { FString Type, Id, Label; FJson Data; FVector Pos = FVector::ZeroVector; double Radius = 230; bool bUsed = false, bGone = false; FDSItems Items; bool bHasItems = false; int32 Section = -1, Unit = -1; };
+struct FDSSpot { FString Type, Id, Label; FJson Data; FVector Pos = FVector::ZeroVector; double Radius = 230; bool bUsed = false, bGone = false; FDSStore Items; bool bHasItems = false; int32 Section = -1, Unit = -1; };
 /** Parts that fade together when they stand between the camera and a person. Fading never touches collision. */
 struct FDSUnit { TArray<UStaticMeshComponent*> Parts; TArray<UMaterialInterface*> Mats; FBox Box = FBox(ForceInit); FBox Room = FBox(ForceInit); FTransform RoomFrame; float Fade = 1; bool bRoof = false, bSwapped = false; };
 struct FDSTree { UStaticMeshComponent* Mesh = nullptr; FVector Pos; FString Key; double Hp = 3, Fall = -1; FVector Away = FVector::ForwardVector; int32 Unit = -1; };
@@ -25,7 +25,7 @@ public:
 	void RefreshPlot(const FString& Id); void RefreshWall(bool bForce = false); void SetGate(bool bClosed, bool bInstant);
 	void UpdateRepairs();
 	void Tick2(float Dt, const FVector& Eye, const FVector& Player, float Daylight);           // fades, gate, falling trees, lamps
-	int32 AddBag(const FVector& P, const FDSItems& Items, const FString& Id);
+	int32 AddBag(const FVector& P, const FDSStore& Items, const FString& Id);
 	void Marker(const FVector* P);                 // a soft light to walk to; nothing removes it
 	void RemoveSpot(int32 I); void Fell(int32 Tree, const FVector& Away);
 	FVector2D HalfSize() const { return Half; }

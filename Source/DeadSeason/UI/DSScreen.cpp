@@ -69,7 +69,7 @@ int32 SDSScreen::OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect
 		Need(TEXT("Hungry"), M->Hunger, false); Need(TEXT("Thirsty"), M->Thirst, false); Need(TEXT("Tired"), M->Fatigue, true); Need(TEXT("Cold"), M->Warmth, false);
 		// weapon
 		const FJson We = DSData::Weapon(D->Player->Weapon); P.Text(DSData::ItemName(D->Player->Weapon), { Wd - 44, Ht - 112 }, 22, Bone, 1, true);
-		if (DSData::Has(We, TEXT("ammo"))) P.Text(D->ReloadT > 0 ? FString(TEXT("Reloading")) : FString::Printf(TEXT("%d / %d"), M->Mags.FindRef(D->Player->Weapon), M->Pack.FindRef(DSData::Str(We, TEXT("ammo")))), { Wd - 44, Ht - 74 }, 19, Dim * 1.5f, 1);
+		if (DSData::Has(We, TEXT("ammo"))) P.Text(D->ReloadT > 0 ? FString(TEXT("Reloading")) : FString::Printf(TEXT("%d / %d"), D->S().Held(D->Player->Id) ? D->S().Held(D->Player->Id)->Rounds : 0, M->Pack.Count(DSData::Str(We, TEXT("ammo")))), { Wd - 44, Ht - 74 }, 19, Dim * 1.5f, 1);
 		// clock
 		P.Text(FString::Printf(TEXT("Day %d   %s"), S.Day, *S.ClockText()), { Wd - 44, 34 }, 23, Bone, 1, true); P.Text(DSData::Str(S.Season(), TEXT("name")) + (S.Weather == TEXT("clear") ? FString() : TEXT(", ") + S.Weather), { Wd - 44, 70 }, 17, Dim * 1.4f, 1);
 		if (D->Home() || S.RaidTonight()) P.Text(S.RaidTonight() ? (D->bRaid ? FString::Printf(TEXT("Horde: %d left"), D->RaidLeft + D->Alive(true)) : FString(TEXT("Horde tonight"))) : FString::Printf(TEXT("Horde in %d days"), S.DaysUntilRaid()), { Wd - 44, 98 }, 17, S.RaidTonight() ? FLinearColor(0.9f, 0.2f, 0.08f) : Dim * 1.4f, 1);

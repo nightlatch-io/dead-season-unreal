@@ -5,7 +5,7 @@ using namespace DSData;
 
 FDSGuide::FDSGuide(ADSWorld& World) : W(World) { Show(Walk); }
 FVector FDSGuide::Place(double X, double Z) const { return W.Area->Grid.Nearest(ToWorld({ X, Z })); }
-int32 FDSGuide::Carried() const { int32 N = 0; if (const FDSSurvivor* M = W.S().Roster.Find(W.S().Player)) for (const auto& P : M->Pack) N += P.Value; return N; }
+int32 FDSGuide::Carried() const { int32 N = 0; if (const FDSSurvivor* M = W.S().Roster.Find(W.S().Player)) N = M->Pack.Total(); return N; }
 FString FDSGuide::Title() const
 {
 	static const TCHAR* N[] = { TEXT("Walk"), TEXT("Look around"), TEXT("The camera"), TEXT("Run"), TEXT("Go to the light"), TEXT("Search"), TEXT("Your pack"), TEXT("Use something"), TEXT("Take the weapon"), TEXT("Close the pack"), TEXT("Swing"), TEXT("Dodge"), TEXT("Listen"), TEXT("A walker"), TEXT("Search the bag"), TEXT("That's the basics") };
@@ -38,16 +38,16 @@ FString FDSGuide::Text(bool P) const
 void FDSGuide::Show(int32 I)
 {
 	Step = I; T = DoneT = Acc = 0; bDone = bOpened = false; Mark = FVector::ZeroVector; W.Area->Marker(nullptr); Was = W.Player->GetActorLocation(); if (I >= Count) { Leave(); return; }
-	const FDSSurvivor* M = W.S().Roster.Find(W.S().Player);
+	const FDSSurvivor* M = W.S().Roster.Find(W.S().Player); auto Owns = [M](const FString& G) { return M && M->Weapons.ContainsByPredicate([&](const FDSStack& X) { return X.Id == G; }); };
 	if (I == Go) Mark = Place(7, 15);
 	else if (I == Search)
 	{
-		for (const TCHAR* G : { TEXT("baseball_bat"), TEXT("lead_pipe"), TEXT("kitchen_knife"), TEXT("machete") }) if (M && !M->Weapons.Contains(G)) { Gift = G; break; }
+		for (const TCHAR* G : { TEXT("baseball_bat"), TEXT("lead_pipe"), TEXT("kitchen_knife"), TEXT("machete") }) if (M && !Owns(G)) { Gift = G; break; }
 		FDSItems Items; Items.Add(TEXT("bottled_water"), 1); Items.Add(TEXT("canned_beans"), 1); Items.Add(TEXT("bandage"), 2); if (!Gift.IsEmpty()) Items.Add(Gift, 1);
 		const int32 S = W.Area->AddBag(Place(7.8, 15.6), Items, TEXT("drop_guide_1")); Mark = W.Area->Spots[S].Pos;
 	}
 	else if (I == Use) Had = Carried();
-	else if (I == Weapons && (Gift.IsEmpty() || !M || !M->Weapons.Contains(Gift))) { Done(); T = 9; DoneT = 9; }
+	else if (I == Weapons && (Gift.IsEmpty() || !M || !Owns(Gift))) { Done(); T = 9; DoneT = 9; }
 	else if (I == Listen) { const FVector2D At = ToData(Was); Mark = Place(At.X * 0.6, FMath::Max(At.Y + 15, 32.0)); Dead = W.Spawn(TEXT("walker"), Mark); DeadAt = Mark; W.Say(TEXT("Something's out there. On the road."), true); }
 	else if (I == Walker) Mark = DeadAt;
 	else if (I == Loot) { FDSItems Items; Items.Add(TEXT("canned_beans"), 1); Items.Add(TEXT("bandage"), 1); Items.Add(TEXT("cloth"), 2); const int32 S = W.Area->AddBag(W.Area->Grid.Nearest(DeadAt), Items, TEXT("drop_guide_2")); Mark = W.Area->Spots[S].Pos; }
@@ -72,7 +72,7 @@ void FDSGuide::Tick(float Dt)
 	case Search: bOpened |= bLoot; if (!bMenu && (bOpened || !bBag)) Done(); break;
 	case Pack: if (bPack) Done(); break;
 	case Use: { const int32 N = Carried(); if (N < Had) Done(); else Had = N; break; }
-	case Weapons: if (Me && Me->Weapons.IsValidIndex(Me->Equipped) && Me->Weapons[Me->Equipped] == Gift) Done(); break;
+	case Weapons: if (Me && Me->Weapons.IsValidIndex(Me->Equipped) && Me->Weapons[Me->Equipped].Id == Gift) Done(); break;
 	case ClosePack: if (!bMenu) Done(); break;
 	case Swing: if (!bMenu) Acc += In.Hit(EDS::Attack); if (Acc >= 3) Done(); break;
 	case Dodge: if (!bMenu) Acc += In.Hit(EDS::Dodge); if (Acc >= 2) Done(); break;

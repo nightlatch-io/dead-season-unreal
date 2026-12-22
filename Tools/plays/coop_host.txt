@@ -27,6 +27,7 @@ until 60 looted 1
 until 60 rescued 1
 until 60 nests 1
 until 60 deaths 1
+wait 8
 until 30 bodies 2
 say friend carried on as someone else
 wait 1

@@ -126,7 +126,7 @@
    ],
    "trait": {
     "name": "Master Builder",
-    "desc": "Construction progresses 50% faster while he is home.",
+    "desc": "Builds half again as fast.",
     "build_mult": 1.5
    },
    "look": {
@@ -217,8 +217,8 @@
    ],
    "trait": {
     "name": "Tinkerer",
-    "desc": "Workshop yields extra parts each day.",
-    "parts_per_day": 1
+    "desc": "Salvages twice the parts in the workshop.",
+    "parts_mult": 2.0
    },
    "look": {
     "body": "Male",
@@ -262,7 +262,7 @@
    ],
    "trait": {
     "name": "Green Thumb",
-    "desc": "Garden yields 50% more while she tends it.",
+    "desc": "Gets half again as much from the garden.",
     "garden_mult": 1.5
    },
    "look": {
@@ -306,8 +306,8 @@
    ],
    "trait": {
     "name": "Shepherd",
-    "desc": "Infirmary heals twice as fast; morale never collapses.",
-    "heal_mult": 2.0
+    "desc": "Nursing heals twice as much, and nobody loses hope around him.",
+    "heal_mult": 2.0, "morale_floor": 40
    },
    "look": {
     "body": "Male",
@@ -403,7 +403,7 @@
    ],
    "trait": {
     "name": "ER Nurse",
-    "desc": "The infirmary heals 75% faster.",
+    "desc": "Nursing heals 75% more.",
     "heal_mult": 1.75
    }
   },

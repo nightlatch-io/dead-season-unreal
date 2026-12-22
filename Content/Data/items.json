@@ -57,7 +57,7 @@
    "id": "raw_meat",
    "name": "Raw Game Meat",
    "category": "food",
-   "desc": "Rabbit or deer. Smoke it before it turns.",
+   "desc": "Rabbit or deer. Smoke it, or risk a fever.",
    "hunger": 12,
    "weight": 0.8,
    "spoil_days": 2,
@@ -65,7 +65,8 @@
     "fresh"
    ],
    "health": -5,
-   "color": "#8a2a2a"
+   "color": "#8a2a2a",
+   "sickness": 0.35
   },
   {
    "id": "bottled_water",
@@ -89,21 +90,26 @@
    "id": "whiskey",
    "name": "Rye Whiskey",
    "category": "drink",
-   "desc": "Warms the blood, dulls the fear.",
+   "desc": "Warms the blood and lifts the mood. Bad for a clear head.",
    "thirst": 5,
    "warmth": 25,
    "fatigue": 10,
    "weight": 0.7,
-   "color": "#a0601a"
+   "color": "#a0601a",
+   "morale": 15,
+   "ration": false
   },
   {
    "id": "bandage",
    "name": "Linen Bandage",
    "category": "medical",
-   "desc": "Torn bedsheets, boiled clean.",
-   "health": 25,
+   "desc": "Boiled linen. Stops bleeding.",
+   "health": 15,
    "weight": 0.1,
-   "color": "#d8cfb8"
+   "color": "#d8cfb8",
+   "stops": [
+    "bleeding"
+   ]
   },
   {
    "id": "medkit",
@@ -112,16 +118,22 @@
    "desc": "Sutures, iodine, painkillers.",
    "health": 70,
    "weight": 0.6,
-   "color": "#b03a2a"
+   "color": "#b03a2a",
+   "stops": [
+    "bleeding"
+   ]
   },
   {
    "id": "antibiotics",
    "name": "Antibiotics",
    "category": "medical",
-   "desc": "Worth more than gold now.",
-   "health": 40,
+   "desc": "Clears a fever. Worth more than gold now.",
+   "health": 10,
    "weight": 0.1,
-   "color": "#e0e0d0"
+   "color": "#e0e0d0",
+   "stops": [
+    "sickness"
+   ]
   },
   {
    "id": "wood",
@@ -215,16 +227,17 @@
    "id": "old_photo",
    "name": "Old Photograph",
    "category": "misc",
-   "desc": "A family in front of the Wrenfield chapel. Someone wants this back.",
+   "desc": "A family in front of the Wrenfield chapel. Worth keeping.",
    "weight": 0.0,
-   "color": "#c0b090"
+   "color": "#c0b090",
+   "morale": 10
   },
   {
    "id": "sturdy_pack",
    "name": "Sturdy Pack",
    "category": "gear",
    "desc": "Canvas and stitched straps. Wear it to carry more.",
-   "capacity": 4,
+   "capacity": 7,
    "weight": 1.0,
    "color": "#7a6a4a",
    "recipe": {
@@ -241,7 +254,7 @@
    "name": "Hiking Pack",
    "category": "gear",
    "desc": "Padded straps and a hip belt. Wear it to carry a lot more.",
-   "capacity": 8,
+   "capacity": 12,
    "weight": 1.5,
    "color": "#5a6a4a",
    "recipe": {
@@ -259,7 +272,7 @@
    "name": "Frame Pack",
    "category": "gear",
    "desc": "A welded frame that puts the load on your hips. Carries the most.",
-   "capacity": 14,
+   "capacity": 20,
    "weight": 2.5,
    "color": "#6a5a3a",
    "recipe": {
@@ -272,6 +285,31 @@
     "gives": 1,
     "tier": 2
    }
+  },
+  {
+   "id": "quilted_coat",
+   "name": "Quilted Coat",
+   "category": "gear",
+   "desc": "Layered blankets and a stiff collar. Keeps the cold out.",
+   "insulation": 0.45,
+   "weight": 1.5,
+   "color": "#5a4a3a",
+   "recipe": {
+    "needs": {
+     "cloth": 8
+    },
+    "gives": 1,
+    "tier": 0
+   }
+  },
+  {
+   "id": "winter_parka",
+   "name": "Winter Parka",
+   "category": "gear",
+   "desc": "County road crew issue. Hardly notices a blizzard.",
+   "insulation": 0.75,
+   "weight": 2.0,
+   "color": "#8a5a2a"
   }
  ]
 }

@@ -121,8 +121,8 @@ bool ADSWorld::LoadGame(const FString& Slot) { Net->Leave(); if (!Game->Load(Slo
 void ADSWorld::LoadArea(const FString& Id)
 {
 	FJson D = Entry(TEXT("areas"), Id); if (!D) D = Entry(TEXT("areas"), TEXT("homestead"));
-	Net->AreaLeaving(); LootId.Empty(); Guide.Reset(); ClearPeople(); if (Area) Area->Destroy(); Noises.Empty(); NestT.Empty(); bRaid = false; RaidLeft = 0; bFlowOk = false; FadeIn = 1; CancelSearch(); DeadT = ReloadT = 0; NearSpot = -1; bRun = false;
-	Area = GetWorld()->SpawnActor<ADSArea>(); Area->Build(D, S()); const FVector At = Area->Grid.Nearest(ToWorld(Vec2(D, TEXT("arrive_at"), Vec2(D, TEXT("player_spawn"))))); CamAt = At;
+	Net->AreaLeaving(); LootId.Empty(); Guide.Reset(); S().bRaidOn = false; ClearPeople(); if (Area) Area->Destroy(); Noises.Empty(); NestT.Empty(); bRaid = false; RaidLeft = 0; bFlowOk = false; FadeIn = 1; CancelSearch(); DeadT = ReloadT = 0; NearSpot = -1; bRun = false;
+	Area = GetWorld()->SpawnActor<ADSArea>(); Area->Build(D, S()); if (!bTitle && !Net->Guest()) for (const auto& G : S().Area(Area->Id).Bags) Area->AddBag(ToWorld(G.Value.Pos), G.Value.Items, G.Key); const FVector At = Area->Grid.Nearest(ToWorld(Vec2(D, TEXT("arrive_at"), Vec2(D, TEXT("player_spawn"))))); CamAt = At;
 	if (bTitle) { SetGate(true); StepSky(0, true); CamAt = ToWorld({ 0, 0 }); return; }
 	if (!Net->Guest()) S().Visit(Str(D, TEXT("id"))); FDSSurvivor* M = S().Roster.Find(S().Player); if (!M || !M->bAlive) { const auto L = S().Living(); if (const FString* F = L.FindByPredicate([this](const FString& X) { return !Net->Taken(X); })) S().Player = *F; else if (L.Num()) S().Player = L[0]; }
 	FActorSpawnParameters Q; Player = GetWorld()->SpawnActor<ADSPerson>(At, FRotator(0, Home() ? 0 : 0, 0), Q); Player->Setup(EDSKind::Player, S().Player); Player->Hold(S().HeldWeapon(S().Player)); People.Add(Player); Stamina = Num(Player->Data, TEXT("stamina"), 100); AimDir = Player->GetActorForwardVector();
@@ -137,22 +137,26 @@ void ADSWorld::LoadArea(const FString& Id)
 	SetGate(true); StepSky(0, true); if (Home()) { AutoDeposit(); if (S().IsNight()) StartRaid(); } else Banner(Str(D, TEXT("name")).ToUpper(), Str(D, TEXT("desc")), 5); Game->Save(TEXT("auto")); Net->AreaLoaded();
 }
 void ADSWorld::Travel(const FString& Id) { const double M = Id == TEXT("homestead") ? Num(AreaDef(), TEXT("travel_minutes"), 40) : Num(Entry(TEXT("areas"), Id), TEXT("travel_minutes"), 40); Menus.CloseAll(); S().Advance(M); LoadArea(Id); Toast(FString::Printf(TEXT("The road took %d minutes."), int32(M))); }
-void ADSWorld::PlayAs(const FString& Sid) { if (Net->Guest()) { Net->Ask(TEXT("playas"), Sid); return; } Menus.CloseAll(); S().Player = Sid; if (FDSSurvivor* M = S().Roster.Find(Sid)) M->Job = TEXT("idle"); S().Advance(180); LoadArea(TEXT("homestead")); }
+void ADSWorld::PlayAs(const FString& Sid) { if (Net->Guest()) { Net->Ask(TEXT("playas"), Sid); return; } Menus.CloseAll(); S().Player = Sid; if (FDSSurvivor* M = S().Roster.Find(Sid)) { M->Job = TEXT("idle"); M->Away = 0; } S().Advance(180); LoadArea(TEXT("homestead")); }
 void ADSWorld::Sleep()
 {
 	FDSSurvivor* M = Me(); if (!M) return; if (Net->Guest()) { Toast(TEXT("The host decides when the day ends.")); return; } if (Guide) Guide->Leave(); const bool bNight = S().IsNight() || S().Hour() >= 20;
 	if (!bNight && M->Fatigue < 60) { Toast(TEXT("You're not tired enough to sleep yet.")); return; }
-	if (bRaid && Alive() > 0) { Toast(TEXT("You can't sleep with the dead at the walls!"), TEXT("warn")); return; }
+	if (bRaid) { Toast(TEXT("You can't sleep with the dead at the walls!"), TEXT("warn")); return; }
 	const double Dawn = Num(S().Season(), TEXT("dawn"), 6) * 60 + 5, Mins = bNight ? (S().Minute < Dawn ? Dawn - S().Minute : 1440 - S().Minute + Dawn) : 240;
 	if (Net->Hosting()) { FJson Q = FDSNet::Msg(TEXT("slept")); Q->SetNumberField(TEXT("n"), Mins); Net->Tell(Q); Net->Dirty(); }
 	for (int32 I = People.Num() - 1; I >= 0; --I) if (People[I]->Kind == EDSKind::Dead) { People[I]->Destroy(); People.RemoveAt(I); }
-	bRaid = false; RaidLeft = 0; S().SleepDefenders = 1; M->Fatigue = FMath::Max(0.0, M->Fatigue - Mins / 60 * 12); M->Hunger = FMath::Max(0.0, M->Hunger - Mins / 60 * 1.2); M->Thirst = FMath::Max(0.0, M->Thirst - Mins / 60 * 1.6); M->Warmth = 100; FadeIn = 1; S().Advance(Mins); S().SleepDefenders = 0; StepSky(0, true);
+	bRaid = false; RaidLeft = 0; S().SleepDefenders = 1; S().Rest(Player->Id, Mins / 60); FadeIn = 1; S().Advance(Mins); S().SleepDefenders = 0; StepSky(0, true);
 }
 void ADSWorld::AutoDeposit()
 {
-	FDSSurvivor* M = Me(); if (!M) return; FDSItems Out;
-	for (const auto& P : M->Pack) { const FString C = Str(Item(P.Key), TEXT("category")); const int32 Keep = C == TEXT("food") ? 2 : 0; if (C == TEXT("material") || C == TEXT("fuel") || C == TEXT("misc") || C == TEXT("weapon") || (C == TEXT("food") && P.Value > 3)) Out.Add(P.Key, P.Value - Keep); }
-	for (const auto& P : Out) if ((M->Pack[P.Key] -= P.Value) <= 0) M->Pack.Remove(P.Key);
+	FDSSurvivor* M = Me(); if (!M) return; FDSStore Out; TMap<FString, int32> Food;
+	for (int32 I = M->Pack.Num() - 1; I >= 0; --I)
+	{
+		const FDSStack& P = M->Pack.All[I]; const FString C = Str(Item(P.Id), TEXT("category")); int32 N = 0;
+		if (C == TEXT("material") || C == TEXT("fuel") || C == TEXT("misc") || C == TEXT("weapon")) N = P.Count; else if (C == TEXT("food")) { int32& Kept = Food.FindOrAdd(P.Id); const int32 Keep = FMath::Clamp(3 - Kept, 0, P.Count); Kept += Keep; N = P.Count - Keep; }
+		if (N > 0) Out.Add(M->Pack.TakeAt(I, N));
+	}
 	if (Out.Num()) { if (Net->Guest()) { Net->Ask(TEXT("put"), FString(), 0, &Out); Toast(TEXT("Your haul went into the stash."), TEXT("loot")); } else S().Deposit(Out); }
 }
 ADSPerson* ADSWorld::Spawn(const FString& E, const FVector& At, bool bRaider)
@@ -162,7 +166,7 @@ ADSPerson* ADSWorld::Spawn(const FString& E, const FVector& At, bool bRaider)
 	ADSPerson* Z = GetWorld()->SpawnActor<ADSPerson>(P, FRotator(0, Rnd(0, 360), 0)); Z->Setup(EDSKind::Dead, E); Z->Hp = Z->MaxHp = Num(D, TEXT("hp"), 60) * (1 + 0.04 * (S().Day - 1)); Z->Home = P; Z->bRaid = bRaider; Z->GroanT = Rnd(2, 10); Z->T = Rnd(0, 3); People.Add(Z); return Z;
 }
 int32 ADSWorld::Alive(bool bRaidOnly) const { int32 N = 0; for (const auto& P : People) N += P && P->Kind == EDSKind::Dead && !P->bGone && (!bRaidOnly || P->bRaid); return N; }
-void ADSWorld::StartRaid() { if (bRaid || !Home() || !S().RaidTonight() || S().bRaidFought) return; bRaid = true; RaidLeft = FMath::Max(3, FMath::RoundToInt32(S().RaidThreat())); Pressure = S().RaidPressure(); RaidT = 8; GuardT = 3; Banner(TEXT("THE HORDE IS HERE"), TEXT("Hold the wall until they break."), 6); Play(TEXT("bell")); SetGate(false); }
+void ADSWorld::StartRaid() { if (bRaid || !Home() || !S().RaidTonight() || S().bRaidFought) return; bRaid = true; RaidLeft = FMath::Max(3, FMath::RoundToInt32(S().RaidThreat())); Pressure = S().RaidPressure(); RaidT = 8; GuardT = 3; S().bRaidOn = true; Banner(TEXT("THE HORDE IS HERE"), TEXT("Hold the wall until they break."), 6); Play(TEXT("bell")); SetGate(false); }
 void ADSWorld::SetGate(bool bInstant) { if (Home() && WallUp()) if (const bool b = S().GateClosed(bRaid); b != Area->bGateShut || bInstant) { Area->SetGate(b, bInstant); if (!bInstant) Play(TEXT("hammer")); } }
 
 // ---------------------------------------------------------------- hurting
@@ -178,7 +182,7 @@ void ADSWorld::Kill(ADSPerson* Z, const FVector& Dir)
 {
 	if (Net->Hosting()) { FJson M = FDSNet::Msg(TEXT("die")); M->SetNumberField(TEXT("n"), Z->NetId); M->SetNumberField(TEXT("x"), Dir.X); M->SetNumberField(TEXT("y"), Dir.Y); Net->Tell(M); }
 	Z->Die(Dir); const FVector P = Z->GetActorLocation(); S().Killed(Z->Id); Play(TEXT("zombie_die"), &P); const FString T = Str(Z->Data, TEXT("loot_table"));
-	if (!T.IsEmpty() && FMath::FRand() < Num(Z->Data, TEXT("loot_chance"))) if (const FDSItems L = S().RollLoot(T); L.Num()) DropBag(P, L);
+	if (!T.IsEmpty() && FMath::FRand() < Num(Z->Data, TEXT("loot_chance"))) if (const FDSStore L = S().RollLoot(T); L.Num()) DropBag(P, L);
 	const FJson B = Entry(TEXT("behaviors"), Str(Z->Data, TEXT("behavior"))); if (Flag(B, TEXT("explode_on_death"))) Blast(P, Num(B, TEXT("explode_radius"), 3.5), Num(B, TEXT("explode_damage"), 30));
 }
 void ADSWorld::Blast(const FVector& P, double R, double Dmg)
@@ -186,12 +190,15 @@ void ADSWorld::Blast(const FVector& P, double R, double Dmg)
 	Spray(P + FVector(0, 0, 90), FVector::UpVector, FLinearColor(0.12f, 0.16f, 0.02f), 24, false); Play(TEXT("burst"), &P); Shake = FMath::Max(Shake, 0.5);
 	for (ADSPerson* X : TArray<ADSPerson*>(ObjectPtrDecay(People))) if (!X->bGone && D2(X->GetActorLocation(), P) < R) { if (X->Kind == EDSKind::Dead) Hurt(X, Dmg * 0.5, X->GetActorLocation() - P, 3); else HurtPerson(X, Dmg, P); }
 }
+/** What the fallen carried stays with them until somebody fetches it. */
+void ADSWorld::LoseGear(ADSPerson* P) { const FDSStore Gear = S().Strip(P->Id); if (!Gear.Num()) return; const FVector At = P->GetActorLocation(); if (Net->Guest()) Net->Ask(TEXT("drop"), FString(), 0, &Gear, &At); else DropBag(At, Gear); }
 void ADSWorld::HurtPerson(ADSPerson* P, double A, const FVector& From)
 {
 	if (P && P->bRemote) { if (!P->bGone) Net->HurtOther(P, A, From); return; } FDSSurvivor* M = P ? S().Roster.Find(P->Id) : nullptr; if (!M || P->bGone || (P == Player && (SafeT > 0 || bGod))) return; if (Guide) A *= 0.4;
 	M->Hp -= A; const FVector Away = P->GetActorLocation() - From; P->Flinch(false); P->Knock = Flat(Away).GetSafeNormal() * 4; Spray(P->Chest(), Away, FLinearColor(0.2f, 0.01f, 0.008f), 4, false); Play(TEXT("hurt"), &From);
+	if (A >= 6 && M->Hp > 0 && M->Bleed <= 0 && !Guide && FMath::FRand() < 0.16) { M->Bleed = 2.5; if (P == Player) Toast(FString::Printf(TEXT("You're bleeding. Press %s to bandage it."), *FDSInput::Prompt(EDS::Quick, In.bPad)), TEXT("danger")); }
 	if (P == Player) { Shake = FMath::Max(Shake, 0.35); HitFlash = 1; Rumble(0.8f, 0.25f); CancelSearch(); }
-	if (M->Hp <= 0) { P->Die(Away); S().Died(P->Id); if (P == Player) { DeadT = 2.5; Net->Ask(TEXT("died")); } else if (Net->Hosting()) { FJson Q = FDSNet::Msg(TEXT("die")); Q->SetNumberField(TEXT("n"), P->NetId); Net->Tell(Q); } }
+	if (M->Hp <= 0) { P->Die(Away); LoseGear(P); S().Died(P->Id); if (P == Player) { DeadT = 2.5; Net->Ask(TEXT("died")); } else if (Net->Hosting()) { FJson Q = FDSNet::Msg(TEXT("die")); Q->SetNumberField(TEXT("n"), P->NetId); Net->Tell(Q); } }
 }
 FVector ADSWorld::Assist(const FVector& Dir, double Cone, double Range) const
 {
@@ -222,22 +229,30 @@ void ADSWorld::Chop(double Range, double Arc, const FJson& W)
 	if (Best < 0) return;
 	FDSTree& T = Area->Trees[Best]; const FVector At = T.Pos; T.Hp -= Pow; Play(TEXT("chop"), &At); Spray(At + FVector(0, 0, 100), P - At, FLinearColor(0.35f, 0.2f, 0.08f), 5, false); Noise(At, 12); Shake = FMath::Max(Shake, 0.12); Wear();
 	if (T.Hp > 0.01) { if (!S().Flags.Contains(TEXT("chop_hint"))) { S().Flags.Add(TEXT("chop_hint")); Toast(TEXT("Keep swinging to fell the tree.")); } return; }
-	if (Net->Guest()) { Area->Fell(Best, At - P); Play(TEXT("tree_fall"), &At); Net->Ask(TEXT("fell"), T.Key, 0, nullptr, &P); } else FellTree(Best, P); GiveOrDrop({ {TEXT("wood"), 3}, {TEXT("firewood"), 1} }, At + (At - P).GetSafeNormal2D() * 150);
+	if (Net->Guest()) { Area->Fell(Best, At - P); Play(TEXT("tree_fall"), &At); Net->Ask(TEXT("fell"), T.Key, 0, nullptr, &P); } else FellTree(Best, P); GiveOrDrop(FDSItems{ {TEXT("wood"), 3}, {TEXT("firewood"), 1} }, At + (At - P).GetSafeNormal2D() * 150);
 }
-void ADSWorld::GiveOrDrop(const FDSItems& Items, const FVector& At)
+void ADSWorld::GiveOrDrop(const FDSStore& Items, const FVector& At)
 {
-	FDSItems Rest; FString Got; for (const auto& I : Items) { const int32 N = S().AddToPack(Player->Id, I.Key, I.Value); if (N) Got += FString::Printf(TEXT("%s+%d %s"), Got.IsEmpty() ? TEXT("") : TEXT(", "), N, *ItemName(I.Key)); if (N < I.Value) Rest.Add(I.Key, I.Value - N); }
+	FDSStore Rest; FString Got; for (const FDSStack& I : Items.All) { const int32 N = S().AddToPack(Player->Id, I); if (N) Got += FString::Printf(TEXT("%s+%d %s"), Got.IsEmpty() ? TEXT("") : TEXT(", "), N, *ItemName(I.Id)); if (N < I.Count) { FDSStack Left = I; Left.Count -= N; Rest.Add(Left); } }
 	if (!Got.IsEmpty()) { Toast(Got, TEXT("loot")); Play(TEXT("pickup")); } if (Rest.Num()) { if (Net->Guest()) Net->Ask(TEXT("drop"), FString(), 0, &Rest, &At); else DropBag(Area->Grid.Nearest(At), Rest); Toast(TEXT("Pack full. The rest is in a bag on the ground."), TEXT("warn")); }
 }
+/** Puts what they chose in their hands, and forgets a reload of what was there. */
+void ADSWorld::Rearm() { ReloadT = 0; if (Player && !Player->bGone) Player->Hold(S().HeldWeapon(Player->Id)); }
 void ADSWorld::Wear()
 {
-	const int32 Max = int32(Num(Weapon(Player->Weapon), TEXT("durability"), -1)); if (Max <= 0) return; FDSSurvivor* M = Me(); int32& D = M->Durability.FindOrAdd(Player->Weapon, Max); --D; const FString N = ItemName(Player->Weapon);
-	if (D == 10) Toast(FString::Printf(TEXT("Your %s is about to break."), *N), TEXT("warn")); if (D > 0) return;
-	M->Weapons.Remove(Player->Weapon); M->Durability.Remove(Player->Weapon); M->Equipped = 0; Toast(FString::Printf(TEXT("Your %s broke!"), *N), TEXT("danger")); Player->Hold(S().HeldWeapon(Player->Id));
+	const int32 Max = int32(Num(Weapon(Player->Weapon), TEXT("durability"), -1)); FDSStack* G = S().Held(Player->Id); if (Max <= 0 || !G || G->Id != Player->Weapon) return; if (G->Uses < 0) G->Uses = Max; --G->Uses; const FString N = ItemName(G->Id).ToLower();
+	if (G->Uses == 10) Toast(FString::Printf(TEXT("Your %s is about to break."), *N), TEXT("warn")); if (G->Uses > 0) return;
+	FDSSurvivor* M = Me(); M->Weapons.RemoveAt(int32(G - M->Weapons.GetData())); M->Equipped = FMath::Min(M->Equipped, M->Weapons.Num() - 1); Toast(FString::Printf(TEXT("Your %s broke!"), *N), TEXT("danger")); Rearm();
 }
 void ADSWorld::Shoot()
 {
-	const FJson W = Weapon(Player->Weapon); int32& Mag = Me()->Mags.FindOrAdd(Player->Weapon); if (Mag <= 0) { Player->Cooldown = 0.4; Play(TEXT("click")); StartReload(); return; }
+	const FJson W = Weapon(Player->Weapon); FDSStack* Gun = S().Held(Player->Id); if (!Gun || Gun->Id != Player->Weapon) return; int32& Mag = Gun->Rounds;
+	if (Mag <= 0)
+	{
+		Player->Cooldown = 0.4; Play(TEXT("click")); FDSSurvivor* M = Me(); if (M->Pack.Count(Str(W, TEXT("ammo"))) > 0) { StartReload(); return; }
+		int32 K = M->Weapons.IndexOfByPredicate([&](const FDSStack& X) { return X.Rounds > 0; }); if (K < 0) K = M->Weapons.IndexOfByPredicate([](const FDSStack& X) { return !Has(Weapon(X.Id), TEXT("ammo")); });          // never left clicking at them
+		M->Equipped = K; M->bGearSet = true; Rearm(); Toast(FString::Printf(TEXT("Out of %s."), *ItemName(Str(W, TEXT("ammo"))).ToLower()), TEXT("warn")); return;
+	}
 	--Mag; Player->Cooldown = 1 / Num(W, TEXT("rate"), 1); Player->Fire(); const double Af = Affinity(Player->Id, W), Sk = SkillOf(Player->Id, TEXT("shooting")), Spread = Num(W, TEXT("spread"), 2) / FMath::Max(0.5, Af) * (In.Down(EDS::Aim) ? 0.6 : 1) * (1 - 0.06 * Sk), Dmg = Num(W, TEXT("damage"), 30) * Af * (1 + 0.06 * Sk), Range = Num(W, TEXT("range"), 20) * 100;
 	Player->SetActorRotation(FRotator(0, AimDir.Rotation().Yaw, 0)); const FVector A = Player->Muzzle(), Body0 = Player->GetActorLocation(); const FString Model = Str(W, TEXT("model"));
 	for (int32 P = 0; P < int32(Num(W, TEXT("pellets"), 1)); ++P)
@@ -253,15 +268,17 @@ void ADSWorld::Shoot()
 void ADSWorld::StartReload()
 {
 	const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const FString A = Str(W, TEXT("ammo")); if (A.IsEmpty() || ReloadT > 0) return;
-	if (M->Pack.FindRef(A) <= 0) { Toast(FString::Printf(TEXT("No %s."), *ItemName(A).ToLower()), TEXT("warn")); return; } if (M->Mags.FindRef(Player->Weapon) >= int32(Num(W, TEXT("mag"), 1))) return;
+	const FDSStack* G = S().Held(Player->Id); if (!G || G->Rounds >= int32(Num(W, TEXT("mag"), 1))) return; if (M->Pack.Count(A) <= 0) { Toast(FString::Printf(TEXT("No %s."), *ItemName(A).ToLower()), TEXT("warn")); return; }
 	ReloadT = ReloadLen = Num(W, TEXT("reload"), 2) * TraitOf(Player->Id, TEXT("reload_mult")); Player->Reload(ReloadT); Play(TEXT("reload"));
 }
-void ADSWorld::FinishReload() { const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const FString A = Str(W, TEXT("ammo")); if (A.IsEmpty()) return; int32& Mag = M->Mags.FindOrAdd(Player->Weapon); const int32 N = FMath::Min(int32(Num(W, TEXT("mag"), 1)) - Mag, M->Pack.FindRef(A)); if (N <= 0) return; Mag += N; if ((M->Pack[A] -= N) <= 0) M->Pack.Remove(A); }
-void ADSWorld::Cycle(int32 D) { FDSSurvivor* M = Me(); if (M->Weapons.Num() < 2 || Player->MeleeAt > 0) return; M->Equipped = (M->Equipped + D + M->Weapons.Num()) % M->Weapons.Num(); M->bGearSet = true; ReloadT = 0; Player->Hold(S().HeldWeapon(Player->Id)); Play(TEXT("ui_move")); }
+void ADSWorld::FinishReload() { const FJson W = Weapon(Player->Weapon); FDSSurvivor* M = Me(); const FString A = Str(W, TEXT("ammo")); if (A.IsEmpty()) return; FDSStack* G = S().Held(Player->Id); if (!G || G->Id != Player->Weapon) return; G->Rounds += M->Pack.Take(A, int32(Num(W, TEXT("mag"), 1)) - G->Rounds).Total(); }
+void ADSWorld::Cycle(int32 D) { FDSSurvivor* M = Me(); if (!M->Weapons.Num() || Player->MeleeAt > 0 || (M->Weapons.Num() < 2 && M->Equipped == 0)) return; M->Equipped = M->Equipped < 0 ? 0 : (M->Equipped + D + M->Weapons.Num()) % M->Weapons.Num(); M->bGearSet = true; Rearm(); Play(TEXT("ui_move")); }
 void ADSWorld::QuickUse()
 {
-	FDSSurvivor* M = Me(); if (!M->Quick.IsEmpty() && M->Pack.FindRef(M->Quick) > 0) { if (S().UseItem(Player->Id, M->Quick)) { Toast(TEXT("Used ") + ItemName(M->Quick)); Play(TEXT("use")); } return; }
-	if (M->Hp >= S().MaxHp(Player->Id) - 0.5) { Toast(TEXT("You're not hurt.")); return; } if (S().ConsumeBest(Player->Id, TEXT("health"))) Play(TEXT("use")); else Toast(TEXT("No bandages or medicine in your pack."), TEXT("warn"));
+	FDSSurvivor* M = Me(); const bool bHurt = M->Bleed > 0 || M->Hp < S().MaxHp(Player->Id) - 0.5;          // the wound first, then whatever is on the button
+	if (bHurt && (M->Bleed > 0 || M->Quick.IsEmpty() || !S().WhyNotUse(Player->Id, M->Quick).IsEmpty()) && S().ConsumeBest(Player->Id, TEXT("health"))) { Play(TEXT("use")); return; }
+	if (!M->Quick.IsEmpty() && M->Pack.Count(M->Quick) > 0) { const FString N = ItemName(M->Quick); if (S().UseItem(Player->Id, M->Quick)) { Toast(TEXT("Used ") + N.ToLower()); Play(TEXT("use")); } return; }
+	Toast(bHurt ? TEXT("No bandages or medicine in your pack.") : TEXT("You're not hurt."), bHurt ? TEXT("warn") : TEXT("info"));
 }
 void ADSWorld::CancelSearch() { SearchT = -1; SearchSpot = -1; }
 void ADSWorld::FinishSearch()
@@ -276,9 +293,9 @@ void ADSWorld::Use(int32 I)
 	if (!Area->Spots.IsValidIndex(I) || !Player) return; FDSSpot P = Area->Spots[I]; FDSSurvivor* M = Me();
 	if (P.Type == TEXT("container")) { if (Net->Busy(P.Id)) { Toast(TEXT("Someone is searching that.")); return; } if (P.bHasItems) { if (Net->Guest()) Net->Ask(TEXT("open"), P.Id); else OpenLoot(I); return; } if (P.bUsed) { Toast(TEXT("Already searched.")); return; } SearchSpot = I; SearchT = 0; bHoldSearch = false; SearchLen = 2.2 * TraitOf(Player->Id, TEXT("search_mult")) * (1 - 0.06 * SkillOf(Player->Id, TEXT("scavenging"))); }
 	else if (P.Type == TEXT("nest")) { if (!S().NestsActive(Area->Id)) { Toast(TEXT("A nest. The dead inside are still for now.")); return; } SearchSpot = I; SearchT = 0; SearchLen = 5; bHoldSearch = true; }
-	else if (P.Type == TEXT("note")) OpenNote(TEXT("A note"), Str(P.Data, TEXT("text"))); else if (P.Type == TEXT("plan_table")) OpenPlans(); else if (P.Type == TEXT("stash")) OpenStash(); else if (P.Type == TEXT("bed")) Sleep(); else if (P.Type == TEXT("travel")) { if (Home()) OpenTravel(); else if (Net->Guest()) Toast(TEXT("The host decides when to leave.")); else Travel(TEXT("homestead")); }
+	else if (P.Type == TEXT("note")) OpenNote(TEXT("A note"), Str(P.Data, TEXT("text"))); else if (P.Type == TEXT("plan_table")) OpenPlans(); else if (P.Type == TEXT("stash")) OpenStash(); else if (P.Type == TEXT("bed")) Sleep(); else if (P.Type == TEXT("travel")) { if (bRaid) Toast(TEXT("The dead are at the wall. You can't leave now."), TEXT("warn")); else if (Home()) OpenTravel(); else if (Net->Guest()) Toast(TEXT("The host decides when to leave.")); else Travel(TEXT("homestead")); }
 	else if (P.Type == TEXT("gate")) { if (bRaid) { Toast(TEXT("The dead are at the wall. The gate stays shut."), TEXT("warn")); return; } if (Net->Guest()) { Net->Ask(TEXT("gate")); return; } S().GateManual = Area->bGateShut ? 1 : 0; SetGate(false); }
-	else if (P.Type == TEXT("wall_repair")) { const int32 Need = S().WallWood(P.Section), C = FMath::Min(Need, M->Pack.FindRef(TEXT("wood"))); if (C + S().Count(TEXT("wood")) <= 0) { Toast(TEXT("You need wood to repair the wall."), TEXT("warn")); return; } if (C > 0 && (M->Pack[TEXT("wood")] -= C) <= 0) M->Pack.Remove(TEXT("wood")); Play(TEXT("hammer")); if (Net->Guest()) { FJson Q = FDSNet::Msg(TEXT("repair")); Q->SetNumberField(TEXT("i"), P.Section); Q->SetNumberField(TEXT("n"), C); Net->AskRaw(Q); } else S().RepairWall(P.Section, C); }
+	else if (P.Type == TEXT("wall_repair")) { const int32 Need = S().WallWood(P.Section), C = FMath::Min(Need, M->Pack.Count(TEXT("wood"))); if (C + S().Count(TEXT("wood")) <= 0) { Toast(TEXT("You need wood to repair the wall."), TEXT("warn")); return; } M->Pack.Take(TEXT("wood"), C); Play(TEXT("hammer")); if (Net->Guest()) { FJson Q = FDSNet::Msg(TEXT("repair")); Q->SetNumberField(TEXT("i"), P.Section); Q->SetNumberField(TEXT("n"), C); Net->AskRaw(Q); } else S().RepairWall(P.Section, C); }
 	else if (P.Type == TEXT("rescue")) { if (Net->Guest()) Net->Ask(TEXT("rescue"), P.Id); else RescueAt(I, true); }
 }
 void ADSWorld::RescueAt(int32 I, bool bNote)
@@ -291,14 +308,19 @@ void ADSWorld::BurnNest(int32 I)
 {
 	const FString Nest = Area->Spots[I].Id; const FVector At = Area->Spots[I].Pos; Spray(At + FVector(0, 0, 80), FVector::UpVector, FLinearColor(1, 0.4f, 0.08f), 30, true); Play(TEXT("burn"), &At); Shake = 0.4; Area->RemoveSpot(I); NearSpot = -1; Net->SpotChanged(Nest); S().DestroyNest(Area->Id, Nest); Net->Dirty();
 }
-void ADSWorld::DropBag(const FVector& At, const FDSItems& Items) { const FString Bag = FString::Printf(TEXT("drop_%d"), ++Drops); const FVector P = Area->Grid.Nearest(At); Area->AddBag(P, Items, Bag); Net->BagAdded(Bag, P); }
+void ADSWorld::DropBag(const FVector& At, const FDSStore& Items)
+{
+	auto& Bags = S().Area(Area->Id).Bags; FString Bag; do Bag = FString::Printf(TEXT("drop_%d"), ++Drops); while (Bags.Contains(Bag)); const FVector P = Area->Grid.Nearest(At);
+	if (Bags.Num() >= 60) for (auto It = Bags.CreateIterator(); It; ++It) if (!It->Value.Items.All.ContainsByPredicate([](const FDSStack& X) { return X.Weapon(); })) { It.RemoveCurrent(); break; }          // the oldest scraps go
+	Bags.Add(Bag, { ToData(P), Items }); Area->AddBag(P, Items, Bag); Net->BagAdded(Bag, P);
+}
 void ADSWorld::FellTree(int32 I, const FVector& From) { const FVector At = Area->Trees[I].Pos; if (Area->Trees[I].Fall >= 0) return; Area->Fell(I, At - From); Play(TEXT("tree_fall"), &At); FJson M = FDSNet::Msg(TEXT("fell")); M->SetStringField(TEXT("id"), Area->Trees[I].Key); M->SetNumberField(TEXT("x"), From.X); M->SetNumberField(TEXT("y"), From.Y); Net->Tell(M); }
 bool ADSWorld::LootOpen(const FString& Id) const { return !LootId.IsEmpty() && LootId == Id && Menus.Any(); }
 /** What stays behind in a container or bag once someone has looked through it. */
-void ADSWorld::LeaveLoot(const FString& Id, const FDSItems& Items)
+void ADSWorld::LeaveLoot(const FString& Id, const FDSStore& Items)
 {
 	const int32 I = Area ? Area->Spots.IndexOfByPredicate([&](const FDSSpot& P) { return P.Id == Id; }) : -1; if (I < 0) return; FDSSpot& P = Area->Spots[I]; P.Items = Items; const bool bBag = Str(P.Data, TEXT("kind")) == TEXT("bag") && Id.StartsWith(TEXT("drop_")); auto& Left = S().Area(Area->Id).Left;
-	if (Items.Num()) { P.bHasItems = true; if (!bBag) Left.Add(Id, Items); } else { Left.Remove(Id); P.bHasItems = false; P.bUsed = true; if (bBag) Area->RemoveSpot(I); NearSpot = -1; } Net->SpotChanged(Id); Net->Dirty();
+	if (FDSBag* G = S().Area(Area->Id).Bags.Find(Id)) { if (Items.Num()) G->Items = Items; else S().Area(Area->Id).Bags.Remove(Id); } if (Items.Num()) { P.bHasItems = true; if (!bBag) Left.Add(Id, Items); } else { Left.Remove(Id); P.bHasItems = false; P.bUsed = true; if (bBag) Area->RemoveSpot(I); NearSpot = -1; } Net->SpotChanged(Id); Net->Dirty();
 }
 
 // ---------------------------------------------------------------- every frame
@@ -335,7 +357,7 @@ void ADSWorld::StepPlayer(float Dt)
 	FDSSurvivor* M = Me(); const FJson W = Weapon(Player->Weapon); const bool bGun = Has(W, TEXT("ammo")); Player->Cooldown -= Dt; SafeT -= Dt; if (ReloadT > 0 && (ReloadT -= Dt) <= 0) FinishReload(); if (Player->MeleeAt > 0 && (Player->MeleeAt -= Dt) <= 0) MeleeLands();
 	const FRotator View(0, Yaw, 0); FVector Dir = View.RotateVector(FVector(In.Move.Y, In.Move.X, 0)); const double Push = FMath::Min(1.0, In.Move.Size()); Dir = Dir.GetSafeNormal2D();
 	double Sp = WalkSpeed * Num(Player->Data, TEXT("speed"), 1) * Num(S().Season(), TEXT("move_mult"), 1) * (M->Fatigue > 80 ? 0.82 : 1) * (M->Warmth < 20 ? 0.85 : 1) * (M->Hp < S().MaxHp(Player->Id) * 0.25 ? 0.85 : 1); const bool bAim = In.Down(EDS::Aim) && bGun; if (Player->MeleeAt > 0) Sp *= 0.45;
-	if (In.Hit(EDS::Sprint)) bRun = !bRun; StillT = Push < 0.2 ? StillT + Dt : 0; if (StillT > 0.6 || Stamina <= 5) bRun = false; const double MaxSt = Num(Player->Data, TEXT("stamina"), 100);
+	if (In.Hit(EDS::Sprint)) bRun = !bRun; StillT = Push < 0.2 ? StillT + Dt : 0; if (StillT > 0.6 || Stamina <= 5) bRun = false; const double Vig = S().Vigor(Player->Id), MaxSt = Num(Player->Data, TEXT("stamina"), 100) * Vig; Sp *= 0.8 + 0.2 * Vig;
 	if ((bRun || In.Down(EDS::SprintHold)) && Push > 0.2 && Stamina > 5 && !bAim) { Sp *= 1.6; Stamina -= Dt * 14 * TraitOf(Player->Id, TEXT("sprint_cost_mult")); } else if ((WindT -= Dt) <= 0) Stamina = FMath::Min(MaxSt, Stamina + Dt * (M->Fatigue < 80 ? 18 : 8)); if (bAim) Sp *= 0.55;
 	if (SearchT >= 0)
 	{
@@ -362,7 +384,7 @@ void ADSWorld::StepPlayer(float Dt)
 void ADSWorld::StepNeeds(float Dt)
 {
 	FDSSurvivor* M = Me(); if (!M) return;
-	if ((NeedsT += Dt) >= 1) { bNearFire = false; for (const FDSHeat& Hh : Area->Heat) if (FVector::Dist2D(Hh.Pos, Player->GetActorLocation()) < Hh.Radius && !(Hh.bHearth && S().Count(TEXT("firewood")) <= 0)) bNearFire = true; const auto& C = List(TEXT("calendar")); S().TickNeeds(Player->Id, NeedsT * Num(C.Num() ? C[0] : nullptr, TEXT("minutes_per_real_second"), 2) / 60, bNearFire); NeedsT = 0; if (M->Hp <= 0 && M->bAlive) { Player->Die(Player->GetActorForwardVector()); S().Died(Player->Id); DeadT = 2.5; Net->Ask(TEXT("died")); } }
+	if ((NeedsT += Dt) >= 1) { bNearFire = false; for (const FDSHeat& Hh : Area->Heat) if (FVector::Dist2D(Hh.Pos, Player->GetActorLocation()) < Hh.Radius && !(Hh.bHearth && S().Count(TEXT("firewood")) <= 0)) bNearFire = true; const auto& C = List(TEXT("calendar")); S().TickNeeds(Player->Id, NeedsT * Num(C.Num() ? C[0] : nullptr, TEXT("minutes_per_real_second"), 2) / 60, bNearFire); NeedsT = 0; if (M->Hp <= 0 && M->bAlive) { Player->Die(Player->GetActorForwardVector()); LoseGear(Player); S().Died(Player->Id); DeadT = 2.5; Net->Ask(TEXT("died")); } }
 }
 bool ADSWorld::Reach(const ADSPerson* A, const ADSPerson* B) const { FHitResult Hit; return A && B && !GetWorld()->LineTraceSingleByObjectType(Hit, A->GetActorLocation() + FVector(0, 0, 110), B->GetActorLocation() + FVector(0, 0, 110), FCollisionObjectQueryParams(ECC_WorldStatic)); }
 bool ADSWorld::WalkTo(ADSPerson* P, const FVector& To, double Speed, float Dt)
@@ -457,7 +479,7 @@ void ADSWorld::StepWorld(float Dt)
 	}
 	const int32 Guards = FMath::Min(S().CountJob(TEXT("guard")), int32(S().Bonus(TEXT("guard_slots"))));
 	if (Guards > 0 && (GuardT -= Dt) <= 0) { GuardT = 4.0 / Guards; for (const FJson& P : Objs(AreaDef(), TEXT("plots"))) if (Str(P, TEXT("building")) == TEXT("watchtower")) { const FVector T = ToWorld(Vec2(P, TEXT("pos")), 6); ADSPerson* Best = nullptr; double Bd = 40; for (auto& Z : People) if (Z->Kind == EDSKind::Dead && !Z->bGone) if (const double D = D2(Z->GetActorLocation(), T); D < Bd) { Bd = D; Best = Z; } if (Best) { Tracer(T, Best->Chest()); Play(TEXT("rifle"), &T); Hurt(Best, 45, Best->GetActorLocation() - T, 1.5); } } }
-	if (RaidLeft <= 0 && Alive(true) == 0) { bRaid = false; S().bRaidFought = true; Banner(TEXT("THE WALLS HELD"), TEXT("The raid is broken. Rest while you can."), 5); SetGate(false); Game->Save(TEXT("auto")); }
+	if (RaidLeft <= 0 && Alive(true) == 0) { bRaid = S().bRaidOn = false; S().bRaidFought = true; Banner(TEXT("THE WALLS HELD"), TEXT("The raid is broken. Rest while you can."), 5); SetGate(false); Game->Save(TEXT("auto")); }
 }
 
 // ---------------------------------------------------------------- looks

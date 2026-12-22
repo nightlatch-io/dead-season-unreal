@@ -1,0 +1,15 @@
+{
+  "jobs": [
+    {"id": "idle", "name": "Helping out", "desc": "Odd jobs around the farm. A little firewood.", "start": 8, "end": 18, "makes": {"firewood": 0.05}, "place": "yard"},
+    {"id": "rest", "name": "Resting", "desc": "Heals twice as fast and lifts their spirits.", "start": 0, "end": 24, "place": "farmhouse"},
+    {"id": "build", "name": "Building", "desc": "Finishes what you've planned sooner.", "skill": "building", "trait": "build_mult", "start": 7, "end": 19, "slots": 4, "place": "site"},
+    {"id": "farm", "name": "Garden", "desc": "Tends the beds, so they give more.", "skill": "farming", "trait": "garden_mult", "building": "garden", "min_level": 1, "slots": 1, "slots_per_level": 1, "start": 7, "end": 17, "place": "garden"},
+    {"id": "timber", "name": "Cutting timber", "desc": "Wood for building and logs for the fire.", "skill": "building", "building": "woodshed", "min_level": 0, "level_boost": 0.2, "slots": 3, "start": 8, "end": 18, "makes": {"wood": 0.45, "firewood": 0.18}, "place": "woodshed"},
+    {"id": "scavenge", "name": "Scavenging", "desc": "Goes out in the morning, back with supplies by evening. Risky.", "skill": "scavenging", "slots": 3, "start": 9, "end": 17, "place": "road"},
+    {"id": "guard", "name": "Guard", "desc": "Shoots at the dead from the tower during a horde.", "skill": "shooting", "building": "watchtower", "min_level": 1, "slots": 0, "slots_per_level": 1, "start": 18, "end": 7, "place": "watchtower"},
+    {"id": "cook", "name": "Cooking", "desc": "Hot meals go further, so everyone eats less.", "skill": "farming", "building": "farmhouse", "min_level": 1, "slots": 1, "start": 6, "end": 20, "place": "farmhouse"},
+    {"id": "medic", "name": "Nursing", "desc": "The hurt and the sick recover sooner.", "skill": "medicine", "building": "infirmary", "min_level": 0, "slots": 1, "start": 7, "end": 21, "place": "infirmary"},
+    {"id": "craft", "name": "Workshop", "desc": "Salvages parts and mends worn weapons in the stash.", "skill": "building", "trait": "parts_mult", "building": "workshop", "min_level": 1, "slots": 0, "slots_per_level": 1, "start": 8, "end": 18, "makes": {"parts": 0.1}, "place": "workshop"},
+    {"id": "expedition", "name": "With you", "desc": "Follows you and fights at your side.", "slots": 2, "start": 0, "end": 24, "place": "you"}
+  ]
+}
