@@ -10,3 +10,12 @@ raw_assets/
 Makefile
 .vscode/
 .idea/
+
+# Built by Tools/import.sh
+Content/Characters/
+Content/Props/
+Content/Trees/
+Content/Surfaces/
+Content/People/
+Content/Anims/
+Content/Materials/
